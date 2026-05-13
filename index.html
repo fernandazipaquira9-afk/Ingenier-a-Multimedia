@@ -1,0 +1,2896 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXARA – Fundamentos de Ingeniería Multimedia</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cyan: #00f5ff;
+  --purple: #bf00ff;
+  --pink: #ff006e;
+  --green: #39ff14;
+  --orange: #ff6b00;
+  --blue: #0080ff;
+  --yellow: #ffe600;
+  --dark: #030712;
+  --card: #0d1117;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --text: #e2e8f0;
+  --dim: #94a3b8;
+  --glow-c: 0 0 8px #00f5ff, 0 0 20px #00f5ff55;
+  --glow-p: 0 0 8px #bf00ff, 0 0 20px #bf00ff55;
+  --glow-pk: 0 0 8px #ff006e, 0 0 20px #ff006e55;
+  --glow-g: 0 0 8px #39ff14, 0 0 20px #39ff1455;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  overflow-x: hidden;
+}
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--dark); }
+::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 3px; }
+
+#bg-canvas {
+  position: fixed; top:0; left:0;
+  width:100%; height:100%;
+  pointer-events: none; z-index:0;
+}
+
+/* NAV */
+#main-nav {
+  position: fixed; top:0; left:0; right:0; z-index:999;
+  background: rgba(3,7,18,0.95);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid #00f5ff22;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  height: 60px;
+}
+#main-nav.visible { display: flex; }
+.nav-logo {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--cyan);
+  text-shadow: var(--glow-c);
+  letter-spacing: 4px;
+  animation: navLogoPulse 3s ease-in-out infinite;
+}
+@keyframes navLogoPulse { 0%,100%{text-shadow:0 0 8px #00f5ff,0 0 20px #00f5ff55;} 50%{text-shadow:0 0 20px #00f5ff,0 0 40px #00f5ffaa,0 0 60px #00f5ff44;} }
+.nav-links {
+  display: flex; gap: 0.3rem; list-style: none;
+  flex-wrap: wrap;
+}
+.nav-links a {
+  color: var(--dim);
+  text-decoration: none;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  transition: all 0.3s;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  position: relative;
+  overflow: hidden;
+}
+.nav-links a::before {
+  content:'';position:absolute;bottom:0;left:0;width:0;height:2px;
+  background:var(--cyan);transition:width 0.3s;
+}
+.nav-links a:hover::before, .nav-links a.active::before { width:100%; }
+.nav-links a:hover, .nav-links a.active {
+  color: var(--cyan);
+  border-color: #00f5ff33;
+  background: #00f5ff08;
+  text-shadow: var(--glow-c);
+}
+#nav-audio-btn {
+  background: none; border: 1px solid var(--cyan);
+  color: var(--cyan); cursor: pointer;
+  padding: 6px 12px; border-radius: 4px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem; transition: all 0.3s;
+}
+#nav-audio-btn:hover { background: #00f5ff22; box-shadow: var(--glow-c); }
+
+/* SCREEN SYSTEM */
+.screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+.screen.active { display: block; }
+
+/* ========================
+   ANIMATIONS GLOBAL
+======================== */
+@keyframes float { 0%,100%{transform:translateY(0px);} 50%{transform:translateY(-15px);} }
+@keyframes floatX { 0%,100%{transform:translateX(0px);} 50%{transform:translateX(10px);} }
+@keyframes pulseGlow { 0%,100%{opacity:1;} 50%{opacity:0.6;} }
+@keyframes spin { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+@keyframes spinRev { from{transform:rotate(360deg);} to{transform:rotate(0deg);} }
+@keyframes orbPulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.1);} }
+@keyframes scanline {
+  0%{transform:translateY(-100%);}
+  100%{transform:translateY(100vh);}
+}
+@keyframes glitch1 {
+  0%,100%{clip-path:inset(0 0 100% 0);}
+  10%{clip-path:inset(10% 0 70% 0);transform:translate(-3px);}
+  20%{clip-path:inset(40% 0 40% 0);transform:translate(3px);}
+  30%{clip-path:inset(70% 0 10% 0);transform:translate(-3px);}
+  40%{clip-path:inset(0 0 100% 0);}
+}
+@keyframes glitch2 {
+  0%,100%{clip-path:inset(0 0 100% 0);}
+  15%{clip-path:inset(60% 0 20% 0);transform:translate(3px);}
+  25%{clip-path:inset(20% 0 60% 0);transform:translate(-3px);}
+  35%{clip-path:inset(80% 0 5% 0);transform:translate(3px);}
+  45%{clip-path:inset(0 0 100% 0);}
+}
+@keyframes fadeInUp { from{opacity:0;transform:translateY(40px);} to{opacity:1;transform:translateY(0);} }
+@keyframes fadeInLeft { from{opacity:0;transform:translateX(-40px);} to{opacity:1;transform:translateX(0);} }
+@keyframes fadeInRight { from{opacity:0;transform:translateX(40px);} to{opacity:1;transform:translateX(0);} }
+@keyframes scaleIn { from{opacity:0;transform:scale(0.7);} to{opacity:1;transform:scale(1);} }
+@keyframes shimmer { 0%{background-position:-200% center;} 100%{background-position:200% center;} }
+@keyframes neonFlicker {
+  0%,100%{opacity:1;} 92%{opacity:1;} 93%{opacity:0.2;} 94%{opacity:1;} 96%{opacity:0.4;} 97%{opacity:1;}
+}
+@keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0);} 50%{transform:translateX(-50%) translateY(8px);} }
+@keyframes rotating-border {
+  0%{box-shadow:0 0 15px #00f5ff, inset 0 0 15px #00f5ff11;}
+  33%{box-shadow:0 0 15px #bf00ff, inset 0 0 15px #bf00ff11;}
+  66%{box-shadow:0 0 15px #ff006e, inset 0 0 15px #ff006e11;}
+  100%{box-shadow:0 0 15px #00f5ff, inset 0 0 15px #00f5ff11;}
+}
+@keyframes worldUnlock {
+  0%{transform:scale(1);}
+  30%{transform:scale(1.2) rotate(5deg);}
+  60%{transform:scale(0.95) rotate(-2deg);}
+  100%{transform:scale(1) rotate(0deg);}
+}
+@keyframes particleBurst {
+  0%{transform:translate(0,0) scale(1);opacity:1;}
+  100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0;}
+}
+@keyframes progressFill {
+  from{width:0;}
+}
+@keyframes dataStream {
+  0%{transform:translateY(-100%);}
+  100%{transform:translateY(100%);}
+}
+@keyframes hexPulse {
+  0%,100%{transform:scale(1) rotate(0deg);opacity:0.3;}
+  50%{transform:scale(1.05) rotate(60deg);opacity:0.6;}
+}
+@keyframes typewriter {
+  from{width:0;}
+  to{width:100%;}
+}
+@keyframes hologram {
+  0%,100%{opacity:1;transform:scaleY(1);}
+  50%{opacity:0.7;transform:scaleY(0.98);}
+  75%{opacity:0.9;}
+}
+
+/* ========================
+   SCREEN 0 – INTRO
+======================== */
+#screen-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  text-align: center;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+.intro-hexgrid {
+  position: absolute; inset:0; pointer-events:none; overflow:hidden;
+}
+.intro-hexgrid svg { width:100%;height:100%; opacity:0.07; }
+.intro-orb {
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #00f5ff44 0%, #0080ff22 40%, transparent 70%);
+  border: 2px solid #00f5ff88;
+  box-shadow: 0 0 60px #00f5ff66, inset 0 0 60px #00f5ff22;
+  margin: 0 auto 2.5rem;
+  position: relative;
+  animation: orbPulse 3s ease-in-out infinite;
+}
+.intro-orb::before {
+  content: '';
+  position: absolute; inset: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #00f5ff44;
+  animation: spin 8s linear infinite;
+}
+.intro-orb::after {
+  content: '';
+  position: absolute; inset: 30px;
+  border-radius: 50%;
+  border: 1.5px solid #bf00ff44;
+  animation: spinRev 5s linear infinite;
+}
+.intro-orb-core {
+  position: absolute; inset: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #00f5ff 0%, #0080ff 50%, #bf00ff 100%);
+  box-shadow: 0 0 40px #00f5ff;
+  animation: orbPulse 2s ease-in-out infinite reverse;
+}
+.intro-rings {
+  position: absolute; inset:-20px;
+  border-radius:50%;
+  border:1px dashed #00f5ff22;
+  animation: spin 20s linear infinite;
+}
+.intro-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(3.5rem, 10vw, 7rem);
+  font-weight: 900;
+  letter-spacing: 14px;
+  background: linear-gradient(135deg, var(--cyan) 0%, var(--blue) 40%, var(--purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: neonFlicker 6s infinite;
+  position: relative;
+  display: inline-block;
+}
+.intro-title-glitch {
+  position: absolute; inset:0;
+  font-family: 'Orbitron', sans-serif;
+  font-size: inherit;
+  font-weight: 900;
+  letter-spacing: 14px;
+  color: var(--cyan);
+  -webkit-text-fill-color: var(--cyan);
+}
+.intro-title-glitch.g1 {
+  animation: glitch1 4s infinite;
+  color: var(--pink);
+  -webkit-text-fill-color: var(--pink);
+  text-shadow: var(--glow-pk);
+  opacity: 0.7;
+}
+.intro-title-glitch.g2 {
+  animation: glitch2 4s infinite 0.5s;
+  color: var(--cyan);
+  -webkit-text-fill-color: var(--cyan);
+  text-shadow: var(--glow-c);
+  opacity: 0.7;
+}
+.intro-sub {
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--cyan);
+  font-size: clamp(0.65rem, 2vw, 0.9rem);
+  letter-spacing: 6px;
+  margin: 0.8rem 0 0.3rem;
+  opacity: 0.8;
+}
+.intro-desc {
+  color: var(--dim);
+  font-size: 1.1rem;
+  max-width: 500px;
+  margin: 0.5rem auto 2.5rem;
+  line-height: 1.7;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--cyan), var(--blue));
+  color: #000;
+  border: none;
+  padding: 1rem 2.5rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.3s;
+  box-shadow: 0 0 20px #00f5ff55, 0 0 40px #00f5ff22;
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before {
+  content: '';
+  position: absolute; top:0; left:-100%;
+  width:100%; height:100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  transition: left 0.4s;
+}
+.btn-primary:hover::before { left:100%; }
+.btn-primary:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 0 50px #00f5ffaa, 0 10px 30px rgba(0,0,0,0.5);
+}
+.btn-audio-intro {
+  background: transparent;
+  border: 1px solid #00f5ff44;
+  color: var(--dim);
+  padding: 0.6rem 1.5rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-top: 1rem;
+  transition: all 0.3s;
+  letter-spacing: 2px;
+}
+.btn-audio-intro:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow-c); }
+.intro-scroll-hint {
+  position: absolute; bottom: 2rem; left:50%; transform:translateX(-50%);
+  color: var(--dim); font-size: 0.75rem; letter-spacing: 3px;
+  animation: bounce 2s infinite;
+  font-family: 'Share Tech Mono', monospace;
+}
+.intro-corner {
+  position: absolute;
+  width: 40px; height: 40px;
+  border-color: var(--cyan);
+  border-style: solid;
+  opacity: 0.4;
+}
+.intro-corner.tl { top:20px;left:20px;border-width:2px 0 0 2px; }
+.intro-corner.tr { top:20px;right:20px;border-width:2px 2px 0 0; }
+.intro-corner.bl { bottom:20px;left:20px;border-width:0 0 2px 2px; }
+.intro-corner.br { bottom:20px;right:20px;border-width:0 2px 2px 0; }
+
+/* SECTION HEADER */
+.section-header { text-align: center; padding: 5rem 2rem 2.5rem; position: relative; }
+.section-tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 5px;
+  color: var(--cyan);
+  text-transform: uppercase;
+  opacity: 0.8;
+  margin-bottom: 0.8rem;
+}
+.section-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--text) 0%, var(--cyan) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 1rem;
+  animation: hologram 4s ease-in-out infinite;
+}
+.section-line {
+  width: 100px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  margin: 0 auto 1.5rem;
+  position: relative;
+}
+.section-line::before {
+  content:'';position:absolute;top:-2px;left:50%;transform:translateX(-50%);
+  width:6px;height:6px;border-radius:50%;background:var(--cyan);
+  box-shadow:var(--glow-c);
+}
+.section-lead {
+  color: var(--dim);
+  font-size: 1.1rem;
+  max-width: 700px;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+
+/* ========================
+   SCREEN 1 – MULTIMEDIA
+======================== */
+.mm-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 2rem 3rem;
+  align-items: center;
+  animation: fadeInUp 0.8s ease both;
+}
+@media(max-width:768px){ .mm-hero{grid-template-columns:1fr;} }
+.mm-hero-text h2 {
+  font-family:'Orbitron',sans-serif;font-size:1.4rem;color:var(--cyan);margin-bottom:1rem;
+}
+.mm-hero-text p {
+  color:var(--dim);line-height:1.8;margin-bottom:1rem;font-size:1rem;
+}
+.highlight { color:var(--cyan);font-weight:600; }
+.info-box {
+  background: linear-gradient(135deg, #0d1117, #111827);
+  border-left: 3px solid var(--cyan);
+  border-radius: 0 8px 8px 0;
+  padding: 1rem 1.2rem;
+  margin: 1.5rem 0;
+  font-size: 0.92rem;
+  color: var(--text);
+  line-height: 1.7;
+  position: relative;
+  overflow: hidden;
+}
+.info-box::before {
+  content:'';position:absolute;top:0;left:0;right:0;bottom:0;
+  background:linear-gradient(135deg,#00f5ff05,transparent);
+}
+.info-box strong { color: var(--cyan); }
+.mm-svg-container {
+  display: flex; justify-content: center; align-items: center;
+  animation: float 6s ease-in-out infinite;
+}
+.mm-types {
+  max-width: 1100px; margin: 0 auto; padding: 0 2rem 3rem;
+}
+.mm-types-title {
+  font-family:'Share Tech Mono',monospace;font-size:0.85rem;
+  color:var(--purple);letter-spacing:4px;text-align:center;margin-bottom:1.5rem;
+}
+.mm-types-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:1rem;
+}
+.mm-type-card {
+  background: var(--card);
+  border: 1px solid #ffffff11;
+  border-radius: 12px;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+.mm-type-card::before {
+  content:'';position:absolute;inset:0;
+  background:var(--accent-glow,#00f5ff11);
+  opacity:0;transition:opacity 0.3s;
+}
+.mm-type-card:hover::before { opacity:1; }
+.mm-type-card:hover {
+  border-color: var(--accent,var(--cyan));
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px var(--accent-glow,#00f5ff22);
+}
+.mm-type-icon { font-size: 2rem; display:block; margin-bottom:0.5rem; }
+.mm-type-name { font-family:'Orbitron',sans-serif;font-size:0.8rem;color:var(--accent,var(--cyan));letter-spacing:1px;margin-bottom:0.4rem; }
+.mm-type-desc { color:var(--dim);font-size:0.82rem;line-height:1.5; }
+.mm-features {
+  max-width:1100px;margin:0 auto;padding:0 2rem 2rem;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;
+}
+.feat-card {
+  background:var(--card);border:1px solid #ffffff11;border-radius:12px;
+  padding:1.5rem;border-left:3px solid var(--line-color,var(--cyan));
+  transition:all 0.3s;position:relative;overflow:hidden;
+}
+.feat-card::after {
+  content:'';position:absolute;top:0;right:0;width:40px;height:40px;
+  background:radial-gradient(circle,var(--line-color,var(--cyan))22,transparent);
+  border-radius:0 0 0 40px;
+}
+.feat-card:hover { transform:translateY(-5px);box-shadow:0 15px 30px rgba(0,0,0,0.3); }
+.feat-card h3 { font-family:'Orbitron',sans-serif;font-size:0.85rem;color:var(--text);margin-bottom:0.6rem;letter-spacing:1px; }
+.feat-card p { color:var(--dim);font-size:0.9rem;line-height:1.6; }
+
+/* ========================
+   SCREEN 2 – INGENIERÍA
+======================== */
+.ing-banner {
+  max-width:1100px;margin:0 auto 3rem;padding:0 2rem;
+  animation: fadeInUp 0.8s ease both;
+}
+.ing-banner-inner {
+  background: linear-gradient(135deg,#0a0f26,#0d1530);
+  border:1px solid #00f5ff22;border-radius:16px;padding:2.5rem;
+  position:relative;overflow:hidden;
+}
+.ing-banner-inner::before {
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:conic-gradient(transparent 0deg,#00f5ff08 60deg,transparent 120deg);
+  animation:spin 20s linear infinite;
+}
+.ing-banner-inner h2 {
+  font-family:'Orbitron',sans-serif;font-size:1.3rem;color:var(--cyan);margin-bottom:1rem;position:relative;
+}
+.ing-banner-inner p {
+  color:var(--dim);line-height:1.8;margin-bottom:1rem;position:relative;
+}
+.ing-stats {
+  display:flex;gap:2rem;flex-wrap:wrap;margin-top:2rem;position:relative;
+}
+.ing-stat { text-align:center; }
+.ing-stat-num {
+  font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  display:block;
+}
+.ing-stat-label { font-size:0.8rem;color:var(--dim);letter-spacing:2px; }
+.pillars-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.2rem;max-width:1100px;margin:0 auto;padding:0 2rem 3rem;
+}
+.pillar-card {
+  background:var(--card);border:1px solid #ffffff11;border-radius:12px;
+  padding:1.8rem;transition:all 0.4s;cursor:default;position:relative;overflow:hidden;
+}
+.pillar-card::before {
+  content:'';position:absolute;inset:0;
+  background:var(--p-glow,#00f5ff11);opacity:0;transition:opacity 0.4s;
+}
+.pillar-card::after {
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--p-color,var(--cyan)),transparent);
+  transform:scaleX(0);transition:transform 0.4s;
+}
+.pillar-card:hover::before { opacity:1; }
+.pillar-card:hover::after { transform:scaleX(1); }
+.pillar-card:hover {
+  transform:translateY(-8px);
+  box-shadow:0 20px 40px rgba(0,0,0,0.4),0 0 20px var(--p-glow);
+  border-color:var(--p-color,var(--cyan));
+}
+.pillar-num {
+  font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--p-color,var(--cyan));
+  letter-spacing:3px;opacity:0.6;margin-bottom:0.5rem;
+}
+.pillar-icon { font-size:2.2rem;margin-bottom:0.8rem; }
+.pillar-title {
+  font-family:'Orbitron',sans-serif;font-size:0.9rem;color:var(--p-color,var(--cyan));
+  letter-spacing:1px;margin-bottom:0.6rem;
+}
+.pillar-desc { color:var(--dim);font-size:0.88rem;line-height:1.6; }
+.areas-section {
+  max-width:1100px;margin:0 auto;padding:0 2rem 3rem;
+}
+.areas-section h3 {
+  font-family:'Share Tech Mono',monospace;font-size:0.85rem;color:var(--purple);
+  letter-spacing:4px;margin-bottom:1.5rem;
+}
+.areas-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.8rem;
+}
+.area-item {
+  background:var(--card);border:1px solid #ffffff0a;border-radius:10px;
+  padding:1rem;display:flex;align-items:center;gap:1rem;
+  transition:all 0.3s;cursor:default;
+}
+.area-item:hover {
+  border-color:#ffffff22;transform:translateX(6px);
+  background:linear-gradient(135deg,var(--card),#1a2235);
+}
+.area-emoji { font-size:1.8rem;flex-shrink:0; }
+.area-text { font-weight:600;color:var(--text);font-size:0.95rem; }
+.area-sub { color:var(--dim);font-size:0.78rem; }
+
+/* ========================
+   SCREEN 3 – ROLES
+======================== */
+.roles-intro {
+  max-width:800px;margin:0 auto 2rem;padding:0 2rem;
+  color:var(--dim);font-size:1rem;line-height:1.8;text-align:center;
+}
+.roles-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:1.5rem;max-width:1100px;margin:0 auto;padding:0 2rem;
+}
+.role-card {
+  background:linear-gradient(135deg,var(--r-bg1,#0a1628),var(--r-bg2,#0d1a30));
+  border:1px solid #ffffff11;border-radius:16px;overflow:hidden;
+  transition:all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  position:relative;
+}
+.role-card::before {
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,transparent,var(--r-color,var(--cyan)),transparent);
+}
+.role-card::after {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at top right,var(--r-glow,#00f5ff11) 0%,transparent 60%);
+  opacity:0;transition:opacity 0.4s;
+}
+.role-card:hover::after { opacity:1; }
+.role-card:hover {
+  transform:translateY(-10px) scale(1.01);
+  box-shadow:0 25px 50px rgba(0,0,0,0.5),0 0 30px var(--r-glow,#00f5ff22);
+  border-color:var(--r-color,var(--cyan));
+}
+.role-header {
+  display:flex;align-items:center;gap:1rem;padding:1.5rem 1.5rem 1rem;
+}
+.role-icon-wrap {
+  width:50px;height:50px;border-radius:12px;display:flex;align-items:center;
+  justify-content:center;font-size:1.5rem;flex-shrink:0;
+  box-shadow:0 0 20px currentColor;
+}
+.role-header-text h3 {
+  font-family:'Orbitron',sans-serif;font-size:0.9rem;color:var(--text);letter-spacing:1px;
+}
+.role-subtitle { color:var(--dim);font-size:0.8rem;margin-top:2px; }
+.role-body { padding:0 1.5rem 1.5rem; }
+.role-desc { color:var(--dim);font-size:0.9rem;line-height:1.7;margin-bottom:1rem; }
+.role-skills { display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1rem; }
+.skill-tag {
+  border:1px solid var(--cyan);color:var(--cyan);
+  font-size:0.7rem;padding:3px 8px;border-radius:4px;
+  font-family:'Share Tech Mono',monospace;letter-spacing:1px;
+  transition:all 0.3s;
+}
+.skill-tag:hover { background:#00f5ff22;box-shadow:var(--glow-c); }
+.role-salary {
+  background:var(--dark);border-radius:8px;padding:0.6rem 0.8rem;
+  display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;
+}
+.salary-label { color:var(--dim); }
+.salary-value { color:var(--green);font-weight:700;margin-left:auto; }
+
+/* ========================
+   SCREEN 4 – HABILIDADES
+======================== */
+.skills-layout {
+  display:grid;grid-template-columns:1fr 1fr;gap:3rem;
+  max-width:1100px;margin:0 auto;padding:0 2rem 3rem;
+}
+@media(max-width:768px){ .skills-layout{grid-template-columns:1fr;} }
+.skills-col-title {
+  font-family:'Orbitron',sans-serif;font-size:0.85rem;letter-spacing:3px;
+  display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;color:var(--cyan);
+}
+.skills-col-title span:first-child,.skills-col-title span:last-child {
+  flex:1;height:1px;background:linear-gradient(90deg,var(--cyan),transparent);
+}
+.skills-col-title span:last-child {
+  background:linear-gradient(90deg,transparent,var(--cyan));
+}
+.skill-bar-item { margin-bottom:1.2rem; }
+.skill-bar-header { display:flex;justify-content:space-between;margin-bottom:6px; }
+.skill-bar-name { color:var(--text);font-size:0.88rem;font-weight:600; }
+.skill-bar-pct { color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:0.8rem; }
+.skill-bar-track {
+  background:#ffffff11;border-radius:4px;height:8px;overflow:hidden;
+  position:relative;
+}
+.skill-bar-fill {
+  height:100%;width:0;transition:width 1.5s cubic-bezier(0.4,0,0.2,1);
+  background:var(--bar-color,linear-gradient(90deg,var(--cyan),var(--blue)));
+  border-radius:4px;position:relative;
+}
+.skill-bar-fill::after {
+  content:'';position:absolute;top:0;right:0;width:4px;height:100%;
+  background:rgba(255,255,255,0.8);border-radius:2px;
+  box-shadow:0 0 8px white;
+}
+.soft-skills-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-top:0.5rem;
+}
+.soft-card {
+  background:var(--card);border:1px solid #ffffff11;border-radius:10px;
+  padding:1rem;text-align:center;transition:all 0.3s;cursor:default;
+}
+.soft-card:hover {
+  transform:translateY(-4px);border-color:#ffffff22;
+  background:linear-gradient(135deg,var(--card),var(--surface2));
+}
+.soft-icon { font-size:1.8rem;margin-bottom:0.4rem; }
+.soft-name { font-family:'Orbitron',sans-serif;font-size:0.7rem;color:var(--purple);letter-spacing:1px; }
+.tools-section {
+  max-width:1100px;margin:0 auto;padding:0 2rem 3rem;
+}
+.tools-title {
+  font-family:'Share Tech Mono',monospace;font-size:0.85rem;color:var(--green);
+  letter-spacing:4px;margin-bottom:1.5rem;text-align:center;
+}
+.tools-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.8rem;
+}
+.tool-item {
+  background:var(--card);border:1px solid #ffffff0a;border-radius:10px;
+  padding:1rem;display:flex;align-items:center;gap:0.8rem;
+  transition:all 0.3s;cursor:default;
+}
+.tool-item:hover {
+  border-color:var(--green);box-shadow:var(--glow-g);
+  transform:scale(1.03);
+}
+.tool-emoji { font-size:1.5rem; }
+.tool-name { color:var(--text);font-size:0.85rem;font-weight:600; }
+.tool-cat { color:var(--dim);font-size:0.72rem; }
+
+/* ========================
+   SCREEN 5 – MUNDOS
+======================== */
+#screen-mundos { padding-bottom:4rem; }
+.mundos-container {
+  max-width:900px;margin:0 auto;padding:2rem;
+  display:flex;flex-direction:column;align-items:center;
+}
+.nexara-core {
+  position:relative;width:220px;height:220px;margin-bottom:3rem;cursor:pointer;
+}
+.nexara-core-orb {
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle,#00f5ff44,#0080ff22,transparent);
+  border:2px solid var(--cyan);
+  box-shadow:0 0 60px #00f5ff66,inset 0 0 60px #00f5ff11;
+  animation:orbPulse 3s ease-in-out infinite;
+  transition:all 0.5s;
+}
+.nexara-core:hover .nexara-core-orb {
+  box-shadow:0 0 100px #00f5ffaa,inset 0 0 60px #00f5ff33;
+}
+.nexara-core-ring1 {
+  position:absolute;inset:20px;border-radius:50%;
+  border:1px solid #00f5ff33;animation:spin 8s linear infinite;
+}
+.nexara-core-ring2 {
+  position:absolute;inset:40px;border-radius:50%;
+  border:1px solid #bf00ff33;animation:spinRev 5s linear infinite;
+}
+.nexara-core-center {
+  position:absolute;inset:60px;border-radius:50%;
+  background:radial-gradient(circle,#00f5ff,#0080ff,#bf00ff);
+  box-shadow:0 0 40px #00f5ff;animation:orbPulse 2s ease-in-out infinite reverse;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',sans-serif;font-size:0.7rem;color:#000;font-weight:700;
+}
+.mundos-grid {
+  display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;
+  width:100%;max-width:700px;
+}
+@media(max-width:600px){.mundos-grid{grid-template-columns:1fr;}}
+.mundo-card {
+  background:var(--card);border:1px solid #ffffff11;border-radius:16px;
+  padding:2rem;text-align:center;cursor:pointer;
+  transition:all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  position:relative;overflow:hidden;
+}
+.mundo-card::before {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,var(--m-glow,#00f5ff11) 0%,transparent 60%);
+  opacity:0;transition:opacity 0.4s;
+}
+.mundo-card:hover::before { opacity:1; }
+.mundo-card:hover {
+  transform:translateY(-10px) scale(1.03);
+  border-color:var(--m-color,var(--cyan));
+  box-shadow:0 25px 50px rgba(0,0,0,0.5),0 0 40px var(--m-glow,#00f5ff22);
+}
+.mundo-card::after {
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--m-color,var(--cyan)),transparent);
+  transform:scaleX(0);transition:transform 0.4s;
+}
+.mundo-card:hover::after { transform:scaleX(1); }
+.mundo-emoji { font-size:3rem;margin-bottom:0.8rem;display:block;
+  animation:float 4s ease-in-out infinite;
+}
+.mundo-name {
+  font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;
+  color:var(--m-color,var(--cyan));letter-spacing:2px;margin-bottom:0.4rem;
+  text-shadow:0 0 10px currentColor;
+}
+.mundo-sub { color:var(--dim);font-size:0.82rem; }
+
+/* MODAL */
+.modal-overlay {
+  position:fixed;inset:0;background:rgba(3,7,18,0.95);backdrop-filter:blur(16px);
+  z-index:2000;display:flex;align-items:center;justify-content:center;
+  padding:1rem;opacity:0;pointer-events:none;transition:opacity 0.3s;
+}
+.modal-overlay.open { opacity:1;pointer-events:all; }
+.modal-box {
+  background:linear-gradient(135deg,#0d1117,#111827);
+  border:1px solid var(--m-color,var(--cyan));
+  border-radius:20px;max-width:700px;width:100%;
+  max-height:90vh;overflow-y:auto;
+  transform:scale(0.8) translateY(30px);
+  transition:transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275),opacity 0.3s;
+  opacity:0;
+  scrollbar-width:thin;scrollbar-color:var(--cyan) transparent;
+}
+.modal-overlay.open .modal-box { transform:scale(1) translateY(0);opacity:1; }
+.modal-header {
+  padding:2rem;border-bottom:1px solid #ffffff11;
+  display:flex;justify-content:space-between;align-items:start;
+  position:sticky;top:0;background:linear-gradient(135deg,#0d1117,#111827);z-index:1;
+}
+.modal-title {
+  font-family:'Orbitron',sans-serif;font-size:1.5rem;font-weight:700;
+  color:var(--m-color,var(--cyan));letter-spacing:3px;
+}
+.modal-sub { color:var(--dim);font-size:0.85rem;margin-top:0.4rem; }
+.modal-close {
+  background:none;border:1px solid #ffffff22;color:var(--dim);
+  width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:1rem;
+  transition:all 0.3s;flex-shrink:0;margin-left:1rem;
+}
+.modal-close:hover { border-color:var(--pink);color:var(--pink);background:#ff006e11; }
+.modal-body { padding:1.5rem 2rem 2rem; }
+.modal-section {
+  margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid #ffffff08;
+}
+.modal-section:last-child { border-bottom:none; }
+.modal-section h4 {
+  font-family:'Orbitron',sans-serif;font-size:0.8rem;letter-spacing:2px;
+  margin-bottom:0.8rem;
+}
+.modal-section p { color:var(--dim);line-height:1.8;font-size:0.92rem; }
+.modal-section ul { list-style:none;padding:0; }
+.modal-section li {
+  color:var(--dim);font-size:0.9rem;padding:0.4rem 0 0.4rem 1.2rem;
+  position:relative;line-height:1.5;border-bottom:1px solid #ffffff05;
+}
+.modal-section li::before { content:'▸';position:absolute;left:0;color:var(--m-color,var(--cyan));font-size:0.8rem; }
+.modal-svg { margin:1rem 0;text-align:center; }
+.modal-data-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0.8rem;margin:1rem 0;
+}
+.modal-data-item {
+  background:var(--dark);border-radius:10px;padding:1rem;text-align:center;
+  border:1px solid #ffffff08;
+}
+.modal-data-val {
+  font-family:'Orbitron',sans-serif;font-size:1.2rem;font-weight:700;
+  display:block;margin-bottom:0.3rem;
+}
+.modal-data-label { color:var(--dim);font-size:0.72rem;letter-spacing:1px; }
+
+/* ========================
+   SCREEN 6 – TIMELINE
+======================== */
+.timeline-wrap {
+  max-width:900px;margin:0 auto;padding:0 2rem 4rem;
+  position:relative;
+}
+.timeline-wrap::before {
+  content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;
+  background:linear-gradient(to bottom,transparent,var(--cyan),var(--purple),var(--pink),transparent);
+  transform:translateX(-50%);
+}
+@media(max-width:600px){.timeline-wrap::before{left:20px;}}
+.tl-item {
+  display:flex;gap:2rem;align-items:flex-start;margin-bottom:3rem;
+  opacity:0;transform:translateY(30px);transition:all 0.7s cubic-bezier(0.4,0,0.2,1);
+}
+.tl-item.visible { opacity:1;transform:translateY(0); }
+.tl-item:nth-child(odd) { flex-direction:row; }
+.tl-item:nth-child(even) { flex-direction:row-reverse; }
+@media(max-width:600px){.tl-item,.tl-item:nth-child(even){flex-direction:row;padding-left:2.5rem;}}
+.tl-side { flex:1; }
+.tl-dot {
+  width:16px;height:16px;border-radius:50%;border:2px solid var(--tl-color,var(--cyan));
+  background:var(--dark);box-shadow:0 0 15px var(--tl-color,var(--cyan));
+  flex-shrink:0;margin-top:0.4rem;position:relative;z-index:1;
+  animation:pulseGlow 2s ease-in-out infinite;
+}
+.tl-card {
+  background:var(--card);border:1px solid #ffffff11;border-radius:12px;
+  padding:1.2rem 1.5rem;cursor:pointer;transition:all 0.3s;
+  border-left:3px solid var(--tl-color,var(--cyan));
+}
+.tl-card:hover { transform:scale(1.02);border-color:var(--tl-color,var(--cyan));box-shadow:0 10px 30px rgba(0,0,0,0.3); }
+.tl-year {
+  font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;
+  color:var(--tl-color,var(--cyan));margin-bottom:0.3rem;
+}
+.tl-title { font-weight:700;color:var(--text);margin-bottom:0.4rem;font-size:1rem; }
+.tl-desc { color:var(--dim);font-size:0.85rem;line-height:1.6; }
+.tl-detail {
+  max-height:0;overflow:hidden;transition:max-height 0.4s;
+  color:var(--dim);font-size:0.83rem;line-height:1.7;
+}
+.tl-card.expanded .tl-detail { max-height:200px; }
+
+/* ========================
+   SCREEN 7 – VAULT
+======================== */
+.vault-tabs {
+  display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;
+  padding:0 2rem 2rem;
+}
+.vault-tab {
+  background:transparent;border:1px solid #ffffff22;color:var(--dim);
+  padding:0.7rem 1.5rem;border-radius:8px;cursor:pointer;
+  font-family:'Rajdhani',sans-serif;font-weight:600;font-size:0.9rem;
+  letter-spacing:2px;transition:all 0.3s;text-transform:uppercase;
+}
+.vault-tab.active,.vault-tab:hover {
+  background:var(--cyan);color:#000;border-color:var(--cyan);
+  box-shadow:var(--glow-c);
+}
+.vault-panel { display:none;padding:0 2rem 3rem;max-width:1100px;margin:0 auto; }
+.vault-panel.active { display:block;animation:fadeInUp 0.5s ease; }
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.video-item {
+  background: var(--card);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #ffffff11;
+  transition: all 0.3s;
+  padding-bottom: 1rem;
+}
+
+.video-item:hover {
+  transform: translateY(-5px);
+  border-color: #ffffff22;
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+}
+
+.video-item h4 {
+  padding: 0.8rem 1rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  color: var(--cyan);
+}
+
+/* Boton para abrir modal */
+.open-video-btn {
+  margin: 0 1rem;
+  padding: 10px 14px;
+  border: 1px solid #00e5ff66;
+  background: #0b1220;
+  color: #dffbff;
+  cursor: pointer;
+  font-family: inherit;
+  border-radius: 8px;
+}
+
+.open-video-btn:hover {
+  border-color: #00e5ff;
+  background: #0f172a;
+}
+
+/* Modal */
+.video-modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.82);
+  z-index: 9999;
+}
+
+.video-modal.open {
+  display: flex;
+}
+
+.video-modal-box {
+  width: min(960px, 100%);
+  background: #020617;
+  border: 1px solid #00e5ff55;
+  padding: 12px;
+}
+
+.video-close {
+  margin-left: auto;
+  display: block;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1px solid #00e5ff66;
+  background: transparent;
+  color: #dffbff;
+  cursor: pointer;
+}
+
+.video-frame-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.video-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.video-item iframe { width: 100%; aspect-ratio: 16/9; display: block; }
+.svg-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;
+}
+.svg-item {
+  background:var(--card);border:1px solid #ffffff11;border-radius:12px;
+  padding:1rem;text-align:center;transition:all 0.3s;cursor:default;
+}
+.svg-item:hover { border-color:#ffffff22;transform:translateY(-4px); }
+.svg-item h4 { font-family:'Orbitron',sans-serif;font-size:0.72rem;color:var(--cyan);letter-spacing:2px;margin-top:0.8rem; }
+.img-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.2rem;
+}
+.img-item {
+  background:var(--card);border:1px solid #ffffff11;border-radius:12px;
+  overflow:hidden;transition:all 0.3s;position:relative;
+}
+.img-item:hover { border-color:#ffffff33;transform:translateY(-5px); }
+.img-placeholder {
+  height:180px;display:flex;align-items:center;justify-content:center;
+  font-size:4rem;position:relative;overflow:hidden;
+}
+.img-item-info { padding:0.8rem 1rem; }
+.img-item-title { font-weight:700;font-size:0.9rem;color:var(--text); }
+.img-item-desc { color:var(--dim);font-size:0.8rem;margin-top:0.2rem; }
+
+/* ========================
+   SCREEN 8 – ESCAPE ROOM
+======================== */
+#screen-escape { padding-bottom:4rem; }
+.escape-wrap { max-width:900px;margin:0 auto;padding:0 2rem; }
+
+/* WORLD MAP */
+.escape-worldmap {
+  display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;
+  margin-bottom:2rem;
+}
+@media(max-width:600px){.escape-worldmap{grid-template-columns:1fr;}}
+.escape-world-card {
+  background:var(--card);border:2px solid #ffffff11;border-radius:20px;
+  padding:2rem;text-align:center;cursor:pointer;
+  transition:all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  position:relative;overflow:hidden;
+}
+.escape-world-card.locked {
+  opacity:0.4;cursor:not-allowed;filter:grayscale(0.8);
+}
+.escape-world-card.completed {
+  border-color:var(--green) !important;
+  box-shadow:0 0 30px #39ff1433;
+}
+.escape-world-card.active-world {
+  border-color:var(--ew-color,var(--cyan)) !important;
+  box-shadow:0 0 40px var(--ew-glow,#00f5ff44);
+  animation:rotating-border 3s linear infinite;
+}
+.escape-world-card:not(.locked)::before {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,var(--ew-glow,#00f5ff11) 0%,transparent 60%);
+  opacity:0;transition:opacity 0.4s;
+}
+.escape-world-card:not(.locked):hover::before { opacity:1; }
+.escape-world-card:not(.locked):hover {
+  transform:translateY(-10px) scale(1.03);
+}
+.ew-emoji { font-size:3.5rem;margin-bottom:0.8rem;display:block;
+  transition:transform 0.3s;
+}
+.escape-world-card:not(.locked):hover .ew-emoji {
+  animation:float 2s ease-in-out infinite;
+}
+.ew-name {
+  font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;
+  color:var(--ew-color,var(--cyan));letter-spacing:2px;margin-bottom:0.3rem;
+}
+.ew-sub { color:var(--dim);font-size:0.8rem;margin-bottom:1rem; }
+.ew-status {
+  font-family:'Share Tech Mono',monospace;font-size:0.72rem;
+  letter-spacing:2px;padding:4px 10px;border-radius:20px;
+  display:inline-block;
+}
+.ew-status.locked { background:#ffffff11;color:var(--dim); }
+.ew-status.available { background:#00f5ff22;color:var(--cyan);border:1px solid var(--cyan); }
+.ew-status.completed { background:#39ff1422;color:var(--green);border:1px solid var(--green); }
+.ew-lock-icon {
+  position:absolute;top:1rem;right:1rem;font-size:1.2rem;opacity:0.5;
+}
+.ew-stars {
+  position:absolute;top:1rem;right:1rem;font-size:0.9rem;
+}
+.escape-world-progress {
+  display:flex;gap:3px;justify-content:center;margin-top:0.8rem;
+}
+.ewp-dot {
+  width:8px;height:8px;border-radius:50%;background:#ffffff11;transition:all 0.3s;
+}
+.ewp-dot.done { background:var(--ew-color,var(--cyan));box-shadow:0 0 5px currentColor; }
+
+/* GAME PANEL */
+.escape-game-panel {
+  background:linear-gradient(135deg,#0d1117,#111827);
+  border:1px solid #ffffff11;border-radius:20px;
+  padding:2rem;display:none;
+  animation:fadeInUp 0.5s ease;
+}
+.escape-game-panel.visible { display:block; }
+.egp-header {
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;
+}
+.egp-world-badge {
+  font-family:'Orbitron',sans-serif;font-size:0.8rem;
+  padding:0.5rem 1rem;border-radius:8px;border:1px solid var(--badge-color,var(--cyan));
+  color:var(--badge-color,var(--cyan));background:var(--badge-bg,#00f5ff11);
+  letter-spacing:2px;
+}
+.egp-progress-wrap { flex:1;min-width:200px; }
+.egp-prog-label {
+  font-family:'Share Tech Mono',monospace;font-size:0.7rem;
+  color:var(--dim);letter-spacing:2px;margin-bottom:4px;
+  display:flex;justify-content:space-between;
+}
+.egp-prog-track {
+  background:#ffffff11;border-radius:4px;height:6px;overflow:hidden;
+}
+.egp-prog-fill {
+  height:100%;width:0;transition:width 0.5s cubic-bezier(0.4,0,0.2,1);
+  background:linear-gradient(90deg,var(--prog-color1,var(--cyan)),var(--prog-color2,var(--blue)));
+  border-radius:4px;
+}
+.egp-back-btn {
+  background:transparent;border:1px solid #ffffff22;color:var(--dim);
+  padding:0.5rem 1rem;border-radius:8px;cursor:pointer;
+  font-family:'Share Tech Mono',monospace;font-size:0.75rem;letter-spacing:1px;
+  transition:all 0.3s;
+}
+.egp-back-btn:hover { border-color:var(--pink);color:var(--pink); }
+.escape-qcard {
+  background:var(--dark);border:1px solid var(--qcard-color,var(--cyan));
+  border-radius:16px;padding:2rem;margin-bottom:1.5rem;
+  box-shadow:0 0 20px var(--qcard-glow,#00f5ff22);
+  position:relative;overflow:hidden;
+}
+.escape-qcard::before {
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--qcard-color,var(--cyan)),transparent);
+}
+.eq-num {
+  font-family:'Share Tech Mono',monospace;font-size:0.72rem;
+  color:var(--dim);letter-spacing:3px;margin-bottom:0.8rem;
+}
+.eq-question {
+  font-size:1.3rem;font-weight:700;color:var(--text);line-height:1.5;
+  font-family:'Rajdhani',sans-serif;
+}
+.escape-opts {
+  display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:1.5rem;
+}
+@media(max-width:500px){.escape-opts{grid-template-columns:1fr;}}
+.eopt {
+  background:var(--card);border:1px solid #ffffff22;
+  color:var(--text);padding:1rem 1.2rem;border-radius:12px;
+  cursor:pointer;font-family:'Rajdhani',sans-serif;font-size:1rem;
+  font-weight:600;text-align:left;transition:all 0.3s;
+  position:relative;overflow:hidden;
+}
+.eopt::before {
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--opt-hover,#00f5ff11),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.eopt:hover::before { opacity:1; }
+.eopt:hover:not(:disabled) {
+  border-color:#ffffff44;transform:translateX(4px);
+  box-shadow:0 5px 15px rgba(0,0,0,0.3);
+}
+.eopt.correct {
+  border-color:var(--green) !important;
+  background:linear-gradient(135deg,#39ff1422,#39ff1408) !important;
+  color:var(--green);
+  box-shadow:0 0 20px #39ff1433;
+  animation:scaleIn 0.3s ease;
+}
+.eopt.wrong {
+  border-color:var(--pink) !important;
+  background:linear-gradient(135deg,#ff006e22,#ff006e08) !important;
+  color:var(--pink);
+}
+.eopt:disabled { cursor:not-allowed; }
+.escape-feedback {
+  background:var(--card);border-radius:12px;padding:1.2rem 1.5rem;
+  margin-bottom:1.5rem;display:none;
+  border-left:4px solid var(--fb-color,var(--green));
+  animation:fadeInLeft 0.4s ease;
+}
+.escape-feedback.show { display:block; }
+.escape-feedback.correct { --fb-color:var(--green); }
+.escape-feedback.wrong { --fb-color:var(--pink); }
+.fb-row { display:flex;gap:0.8rem;align-items:flex-start; }
+.fb-icon { font-size:1.5rem;flex-shrink:0; }
+.fb-text { color:var(--dim);font-size:0.92rem;line-height:1.7; }
+.escape-next-btn {
+  background:linear-gradient(135deg,var(--next-color1,var(--cyan)),var(--next-color2,var(--blue)));
+  color:#000;border:none;padding:0.9rem 2rem;
+  font-family:'Orbitron',sans-serif;font-size:0.85rem;font-weight:700;
+  letter-spacing:2px;border-radius:10px;cursor:pointer;
+  transition:all 0.3s;display:none;text-transform:uppercase;
+  box-shadow:0 0 20px var(--next-glow,#00f5ff55);
+  width:100%;
+}
+.escape-next-btn:hover {
+  transform:translateY(-2px);
+  box-shadow:0 0 40px var(--next-glow,#00f5ffaa),0 8px 20px rgba(0,0,0,0.4);
+}
+
+/* WORLD COMPLETE */
+.world-complete {
+  background:linear-gradient(135deg,#0d1117,#111827);
+  border:2px solid var(--wc-color,var(--green));
+  border-radius:20px;padding:3rem;text-align:center;
+  display:none;animation:scaleIn 0.6s cubic-bezier(0.175,0.885,0.32,1.275);
+  box-shadow:0 0 60px var(--wc-glow,#39ff1433);
+}
+.world-complete.show { display:block; }
+.wc-icon { font-size:5rem;margin-bottom:1rem;animation:float 3s ease-in-out infinite; }
+.wc-title {
+  font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:900;
+  color:var(--wc-color,var(--green));letter-spacing:3px;margin-bottom:0.5rem;
+  text-shadow:0 0 20px currentColor;
+}
+.wc-sub { color:var(--dim);font-size:1rem;margin-bottom:2rem; }
+.wc-stars { font-size:2rem;margin-bottom:1.5rem;letter-spacing:0.5rem; }
+.wc-score {
+  font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;
+  color:var(--wc-color,var(--green));margin-bottom:0.5rem;
+  text-shadow:0 0 30px currentColor;
+}
+.wc-score-label {
+  font-family:'Share Tech Mono',monospace;font-size:0.8rem;
+  color:var(--dim);letter-spacing:3px;margin-bottom:2rem;
+}
+.wc-unlock-msg {
+  background:var(--dark);border:1px solid var(--green);border-radius:12px;
+  padding:1.2rem;margin-bottom:2rem;
+  font-family:'Share Tech Mono',monospace;font-size:0.85rem;
+  color:var(--green);letter-spacing:1px;
+}
+.wc-actions { display:flex;gap:1rem;justify-content:center;flex-wrap:wrap; }
+.wc-btn {
+  padding:0.9rem 2rem;border-radius:10px;cursor:pointer;
+  font-family:'Orbitron',sans-serif;font-size:0.8rem;font-weight:700;
+  letter-spacing:2px;transition:all 0.3s;border:none;text-transform:uppercase;
+}
+.wc-btn.primary { background:linear-gradient(135deg,var(--green),var(--cyan));color:#000; }
+.wc-btn.secondary { background:transparent;border:1px solid #ffffff22;color:var(--dim); }
+.wc-btn:hover { transform:translateY(-2px);box-shadow:0 10px 25px rgba(0,0,0,0.4); }
+
+/* FINAL COMPLETE */
+.final-complete {
+  background:linear-gradient(135deg,#0d1117,#111827);
+  border:2px solid var(--cyan);border-radius:20px;
+  padding:3rem;text-align:center;display:none;
+  animation:scaleIn 0.6s cubic-bezier(0.175,0.885,0.32,1.275);
+  position:relative;overflow:hidden;
+}
+.final-complete.show { display:block; }
+.final-complete::before {
+  content:'';position:absolute;inset:0;
+  background:conic-gradient(transparent,#00f5ff08,transparent,#bf00ff08,transparent);
+  animation:spin 10s linear infinite;
+}
+.fc-title {
+  font-family:'Orbitron',sans-serif;font-size:clamp(1.5rem,4vw,2.5rem);font-weight:900;
+  background:linear-gradient(135deg,var(--cyan),var(--purple),var(--pink));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:3px;margin-bottom:1rem;position:relative;
+}
+.fc-sub { color:var(--dim);font-size:1rem;margin-bottom:2rem;position:relative; }
+.fc-total-score {
+  font-family:'Orbitron',sans-serif;font-size:4rem;font-weight:900;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:0.5rem;position:relative;
+}
+.fc-score-label {
+  font-family:'Share Tech Mono',monospace;font-size:0.8rem;
+  color:var(--dim);letter-spacing:3px;margin-bottom:2rem;position:relative;
+}
+.fc-worlds-summary {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:1rem;margin:2rem 0;position:relative;
+}
+.fc-world-result {
+  background:var(--dark);border-radius:12px;padding:1rem;
+  border:1px solid #ffffff11;
+}
+.fc-wr-emoji { font-size:2rem;margin-bottom:0.4rem; }
+.fc-wr-name {
+  font-family:'Orbitron',sans-serif;font-size:0.65rem;letter-spacing:1px;
+  color:var(--dim);margin-bottom:0.4rem;
+}
+.fc-wr-score {
+  font-family:'Orbitron',sans-serif;font-size:1.2rem;font-weight:700;
+}
+.fc-restart {
+  background:linear-gradient(135deg,var(--cyan),var(--purple));color:#000;
+  border:none;padding:1rem 2.5rem;font-family:'Orbitron',sans-serif;
+  font-size:0.9rem;font-weight:700;letter-spacing:2px;border-radius:10px;
+  cursor:pointer;transition:all 0.3s;position:relative;
+  box-shadow:0 0 30px #00f5ff55;
+}
+.fc-restart:hover { transform:translateY(-3px);box-shadow:0 0 50px #00f5ffaa,0 10px 30px rgba(0,0,0,0.5); }
+
+/* HUD */
+#hud {
+  position:fixed;bottom:1.5rem;right:1.5rem;z-index:900;
+  background:rgba(3,7,18,0.9);backdrop-filter:blur(12px);
+  border:1px solid #00f5ff22;border-radius:12px;padding:0.8rem 1rem;
+  display:none;flex-direction:column;gap:0.4rem;min-width:140px;
+}
+#hud.visible { display:flex; }
+.hud-item { display:flex;justify-content:space-between;align-items:center;gap:0.8rem; }
+.hud-label {
+  font-family:'Share Tech Mono',monospace;font-size:0.65rem;
+  color:var(--dim);letter-spacing:2px;
+}
+.hud-value {
+  font-family:'Orbitron',sans-serif;font-size:0.8rem;
+  color:var(--cyan);font-weight:700;
+}
+
+/* AVATAR */
+#avatar {
+  position:fixed;bottom:1.5rem;left:1.5rem;z-index:900;display:none;
+}
+#avatar.visible { display:block; }
+#avatar-core {
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,#0d1117,#1a2235);
+  border:2px solid var(--cyan);
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  cursor:pointer;transition:all 0.3s;
+  box-shadow:var(--glow-c);
+  animation:float 4s ease-in-out infinite;
+}
+#avatar-core:hover { transform:scale(1.1);box-shadow:0 0 30px #00f5ffaa; }
+#avatar-bubble {
+  position:absolute;bottom:65px;left:0;
+  background:rgba(13,17,23,0.95);backdrop-filter:blur(12px);
+  border:1px solid var(--cyan);border-radius:12px;border-bottom-left-radius:4px;
+  padding:0.8rem 1rem;max-width:250px;min-width:180px;
+  font-family:'Share Tech Mono',monospace;font-size:0.72rem;color:var(--cyan);
+  line-height:1.5;letter-spacing:0.5px;
+  opacity:0;transform:translateY(10px) scale(0.9);
+  transition:all 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+  pointer-events:none;
+}
+#avatar-bubble.show { opacity:1;transform:translateY(0) scale(1);pointer-events:all; }
+
+/* SCANLINES */
+body::after {
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.025) 2px,rgba(0,0,0,0.025) 4px);
+  pointer-events:none;z-index:9998;
+}
+
+/* FLOATING DATA STREAMS */
+.data-stream {
+  position:fixed;top:0;width:1px;height:100%;pointer-events:none;z-index:0;
+  overflow:hidden;opacity:0.15;
+}
+.data-stream-inner {
+  font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--cyan);
+  line-height:1.2;animation:dataStream 8s linear infinite;
+  white-space:pre;writing-mode:vertical-rl;
+}
+
+/* GLOW TEXT */
+.glow-cyan { color:var(--cyan);text-shadow:var(--glow-c); }
+.glow-purple { color:var(--purple);text-shadow:var(--glow-p); }
+.glow-pink { color:var(--pink);text-shadow:var(--glow-pk); }
+.glow-green { color:var(--green);text-shadow:var(--glow-g); }
+
+/* NAV BTN SEC */
+.nav-section-btn {
+  display:block;margin:2rem auto;padding:1rem 2.5rem;
+  background:linear-gradient(135deg,var(--cyan),var(--blue));color:#000;
+  border:none;border-radius:8px;font-family:'Orbitron',sans-serif;
+  font-size:0.85rem;font-weight:700;letter-spacing:2px;cursor:pointer;
+  transition:all 0.3s;text-transform:uppercase;
+  box-shadow:0 0 20px #00f5ff44;
+}
+.nav-section-btn:hover {
+  transform:translateY(-3px);
+  box-shadow:0 0 40px #00f5ffaa,0 10px 30px rgba(0,0,0,0.5);
+}
+
+/* PARTICLE BURST */
+.particle-burst {
+  position:fixed;pointer-events:none;z-index:9999;
+}
+.pb-particle {
+  position:absolute;width:6px;height:6px;border-radius:50%;
+  animation:particleBurst 0.8s ease-out forwards;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- DATA STREAMS -->
+<div class="data-stream" style="left:5%"><div class="data-stream-inner">01001101 01110101 01101100 01110100 01101001 01001101 01100101 01100100 01101001 01100001</div></div>
+<div class="data-stream" style="left:92%;animation-delay:-4s"><div class="data-stream-inner" style="color:var(--purple)">11001010 10101010 00110011 11001100 10101010</div></div>
+
+<!-- NAVIGATION -->
+<nav id="main-nav">
+  <div class="nav-logo">NEXARA</div>
+  <ul class="nav-links">
+    <li><a href="#" onclick="goTo('screen-multimedia');return false;" id="nav-mm">Multimedia</a></li>
+    <li><a href="#" onclick="goTo('screen-ingenieria');return false;" id="nav-ing">Ingeniería</a></li>
+    <li><a href="#" onclick="goTo('screen-roles');return false;" id="nav-roles">Roles</a></li>
+    <li><a href="#" onclick="goTo('screen-habilidades');return false;" id="nav-hab">Habilidades</a></li>
+    <li><a href="#" onclick="goTo('screen-mundos');return false;" id="nav-mundos">Mundos</a></li>
+    <li><a href="#" onclick="goTo('screen-timeline');return false;" id="nav-tl">Historia</a></li>
+    <li><a href="#" onclick="goTo('screen-vault');return false;" id="nav-vault">Medios</a></li>
+    <li><a href="#" onclick="goTo('screen-escape');return false;" id="nav-escape">Escape Room</a></li>
+  </ul>
+  <button id="nav-audio-btn" onclick="toggleAudio()">♪ AUDIO OFF</button>
+</nav>
+
+<!-- AVATAR -->
+<div id="avatar">
+  <div id="avatar-bubble"></div>
+  <div id="avatar-core" onclick="toggleBubble()">🤖</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-item">
+    <div class="hud-label">PUNTOS</div>
+    <div class="hud-value" id="hud-pts">0</div>
+  </div>
+  <div class="hud-item">
+    <div class="hud-label">MUNDOS</div>
+    <div class="hud-value" id="hud-worlds">0/4</div>
+  </div>
+</div>
+
+<!-- ========================
+     SCREEN 0 – INTRO
+======================== -->
+<section id="screen-intro" class="screen active">
+  <div class="intro-hexgrid">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">
+      <defs><pattern id="hex" x="0" y="0" width="10" height="17.32" patternUnits="userSpaceOnUse">
+        <polygon points="5,1 9,3.7 9,9.1 5,11.8 1,9.1 1,3.7" fill="none" stroke="#00f5ff" stroke-width="0.3"/>
+      </pattern></defs>
+      <rect width="100" height="100" fill="url(#hex)"/>
+    </svg>
+  </div>
+  <div class="intro-corner tl"></div>
+  <div class="intro-corner tr"></div>
+  <div class="intro-corner bl"></div>
+  <div class="intro-corner br"></div>
+
+  <div class="intro-orb">
+    <div class="intro-rings"></div>
+    <div class="intro-orb-core"></div>
+  </div>
+  <div class="intro-sub">SISTEMA EDUCATIVO INTERACTIVO</div>
+  <h1 class="intro-title" style="position:relative;">
+    NEXARA
+    <span class="intro-title-glitch g1" aria-hidden="true">NEXARA</span>
+    <span class="intro-title-glitch g2" aria-hidden="true">NEXARA</span>
+  </h1>
+  <p style="font-family:'Share Tech Mono',monospace;color:var(--purple);font-size:0.85rem;letter-spacing:4px;margin:0.5rem 0 1.2rem;opacity:0.8;">FUNDAMENTOS DE INGENIERÍA MULTIMEDIA</p>
+  <p class="intro-desc">Un universo de conocimiento donde la tecnología, el arte y la comunicación convergen. Explora los fundamentos que dan forma al mundo multimedia.</p>
+  <button class="btn-primary" onclick="startExperience()">⚡ INICIAR EXPERIENCIA</button>
+  <br>
+  <button class="btn-audio-intro" onclick="toggleAudio()" id="audio-btn-intro">♪ ACTIVAR AUDIO</button>
+  <div class="intro-scroll-hint">▼ PRESIONA INICIAR PARA EXPLORAR ▼</div>
+</section>
+
+<!-- ========================
+     SCREEN 1 – QUÉ ES MULTIMEDIA
+======================== -->
+<section id="screen-multimedia" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 01</div>
+    <h2 class="section-title">¿Qué es la Multimedia?</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">La convergencia de múltiples medios de comunicación en una experiencia integrada y coherente.</p>
+  </div>
+  <div class="mm-hero">
+    <div class="mm-hero-text">
+      <h2>Definición</h2>
+      <p>La <span class="highlight">multimedia</span> es la integración sincronizada de dos o más tipos de medios de comunicación — texto, audio, imagen, video y datos interactivos — en un entorno digital controlado por software.</p>
+      <p>El término proviene del latín <span class="highlight">"multus"</span> (muchos) y del inglés <span class="highlight">"media"</span> (medios), popularizado en la década de 1990 con la masificación de la computación personal.</p>
+      <div class="info-box">
+        <strong>Dato clave:</strong> La multimedia no es simplemente combinar medios, sino <strong>integrarlos</strong> de forma que generen una experiencia comunicativa superior a la suma de sus partes individuales.
+      </div>
+    </div>
+    <div class="mm-svg-container">
+      <svg width="280" height="280" viewBox="0 0 280 280">
+        <defs>
+          <radialGradient id="cg" cx="50%" cy="50%">
+            <stop offset="0%" stop-color="#00f5ff" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#0d1117" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="140" cy="140" r="130" fill="url(#cg)" stroke="#00f5ff22" stroke-width="1"/>
+        <circle cx="140" cy="140" r="90" fill="none" stroke="#bf00ff33" stroke-width="1" stroke-dasharray="6,4">
+          <animateTransform attributeName="transform" type="rotate" from="0 140 140" to="360 140 140" dur="20s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="140" cy="140" r="50" fill="none" stroke="#00f5ff55" stroke-width="1" stroke-dasharray="4,6">
+          <animateTransform attributeName="transform" type="rotate" from="360 140 140" to="0 140 140" dur="12s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="140" cy="140" r="22" fill="#00f5ff22" stroke="#00f5ff" stroke-width="1.5"/>
+        <text x="140" y="145" text-anchor="middle" fill="#00f5ff" font-size="10" font-family="Orbitron">MM</text>
+        <g><circle cx="140" cy="50" r="20" fill="#0d1117" stroke="#00f5ff" stroke-width="1.5"/>
+          <text x="140" y="45" text-anchor="middle" fill="#00f5ff" font-size="14">📝</text>
+          <text x="140" y="58" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="Rajdhani">TEXTO</text>
+          <line x1="140" y1="118" x2="140" y2="70" stroke="#00f5ff44" stroke-width="1"/></g>
+        <g><circle cx="228" cy="98" r="20" fill="#0d1117" stroke="#bf00ff" stroke-width="1.5"/>
+          <text x="228" y="93" text-anchor="middle" fill="#bf00ff" font-size="14">🖼️</text>
+          <text x="228" y="106" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="Rajdhani">IMAGEN</text>
+          <line x1="163" y1="128" x2="210" y2="108" stroke="#bf00ff44" stroke-width="1"/></g>
+        <g><circle cx="228" cy="182" r="20" fill="#0d1117" stroke="#ff006e" stroke-width="1.5"/>
+          <text x="228" y="177" text-anchor="middle" fill="#ff006e" font-size="14">🎬</text>
+          <text x="228" y="190" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="Rajdhani">VIDEO</text>
+          <line x1="163" y1="152" x2="210" y2="172" stroke="#ff006e44" stroke-width="1"/></g>
+        <g><circle cx="140" cy="230" r="20" fill="#0d1117" stroke="#39ff14" stroke-width="1.5"/>
+          <text x="140" y="225" text-anchor="middle" fill="#39ff14" font-size="14">🔊</text>
+          <text x="140" y="238" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="Rajdhani">AUDIO</text>
+          <line x1="140" y1="162" x2="140" y2="210" stroke="#39ff1444" stroke-width="1"/></g>
+        <g><circle cx="52" cy="182" r="20" fill="#0d1117" stroke="#ffe600" stroke-width="1.5"/>
+          <text x="52" y="177" text-anchor="middle" fill="#ffe600" font-size="14">⚡</text>
+          <text x="52" y="190" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="Rajdhani">INTER.</text>
+          <line x1="117" y1="152" x2="70" y2="172" stroke="#ffe60044" stroke-width="1"/></g>
+        <g><circle cx="52" cy="98" r="20" fill="#0d1117" stroke="#ff6b00" stroke-width="1.5"/>
+          <text x="52" y="93" text-anchor="middle" fill="#ff6b00" font-size="14">📊</text>
+          <text x="52" y="106" text-anchor="middle" fill="#94a3b8" font-size="7" font-family="Rajdhani">DATOS</text>
+          <line x1="117" y1="128" x2="70" y2="108" stroke="#ff6b0044" stroke-width="1"/></g>
+      </svg>
+    </div>
+  </div>
+  <div class="mm-types">
+    <div class="mm-types-title">// TIPOS DE MULTIMEDIA</div>
+    <div class="mm-types-grid">
+      <div class="mm-type-card" style="--accent:var(--cyan);--accent-glow:#00f5ff22;"><span class="mm-type-icon">📖</span><div class="mm-type-name">Lineal</div><div class="mm-type-desc">Se consume en secuencia fija. Ej: películas, presentaciones.</div></div>
+      <div class="mm-type-card" style="--accent:var(--purple);--accent-glow:#bf00ff22;"><span class="mm-type-icon">🌐</span><div class="mm-type-name">No Lineal</div><div class="mm-type-desc">El usuario elige su ruta. Ej: videojuegos, sitios web.</div></div>
+      <div class="mm-type-card" style="--accent:var(--pink);--accent-glow:#ff006e22;"><span class="mm-type-icon">📡</span><div class="mm-type-name">En Línea</div><div class="mm-type-desc">Requiere internet. Ej: streaming, plataformas sociales.</div></div>
+      <div class="mm-type-card" style="--accent:var(--green);--accent-glow:#39ff1422;"><span class="mm-type-icon">💾</span><div class="mm-type-name">Fuera de Línea</div><div class="mm-type-desc">Se ejecuta localmente. Ej: CD-ROM, aplicaciones.</div></div>
+      <div class="mm-type-card" style="--accent:var(--orange);--accent-glow:#ff6b0022;"><span class="mm-type-icon">🎭</span><div class="mm-type-name">Interactiva</div><div class="mm-type-desc">Responde a las acciones del usuario en tiempo real.</div></div>
+      <div class="mm-type-card" style="--accent:var(--yellow);--accent-glow:#ffe60022;"><span class="mm-type-icon">🥽</span><div class="mm-type-name">Inmersiva</div><div class="mm-type-desc">Entornos VR/AR que envuelven al usuario totalmente.</div></div>
+    </div>
+  </div>
+  <div class="mm-features">
+    <div class="feat-card" style="--line-color:var(--cyan)"><h3>🔗 Integración</h3><p>Los distintos medios se fusionan de manera coherente, manteniendo unidad estética y funcional.</p></div>
+    <div class="feat-card" style="--line-color:var(--purple)"><h3>👆 Interactividad</h3><p>El usuario participa activamente, tomando decisiones que afectan el flujo de la experiencia.</p></div>
+    <div class="feat-card" style="--line-color:var(--pink)"><h3>🔢 Digitalización</h3><p>Todo contenido se convierte a formato binario para almacenamiento, transmisión y manipulación.</p></div>
+    <div class="feat-card" style="--line-color:var(--green)"><h3>📡 Conectividad</h3><p>La multimedia moderna se distribuye a través de redes globales, sin barreras geográficas.</p></div>
+    <div class="feat-card" style="--line-color:var(--orange)"><h3>🎨 Creatividad</h3><p>Combina disciplinas artísticas y técnicas para crear experiencias comunicativas innovadoras.</p></div>
+    <div class="feat-card" style="--line-color:var(--yellow)"><h3>📱 Multiplataforma</h3><p>Se adapta a computadoras, tablets, smartphones, consolas y sistemas embebidos.</p></div>
+  </div>
+  <button class="nav-section-btn" onclick="goTo('screen-ingenieria')">SIGUIENTE: INGENIERÍA MULTIMEDIA →</button>
+</section>
+
+<!-- ========================
+     SCREEN 2 – INGENIERÍA
+======================== -->
+<section id="screen-ingenieria" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 02</div>
+    <h2 class="section-title">Ingeniería Multimedia</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">La disciplina que aplica principios de ingeniería al diseño, desarrollo y gestión de sistemas multimedia.</p>
+  </div>
+  <div class="ing-banner">
+    <div class="ing-banner-inner">
+      <h2>¿Qué estudia un Ingeniero Multimedia?</h2>
+      <p>La Ingeniería Multimedia es una disciplina de convergencia que integra conocimientos de <strong style="color:var(--cyan)">Informática</strong>, <strong style="color:var(--purple)">Comunicaciones</strong>, <strong style="color:var(--pink)">Diseño</strong> y <strong style="color:var(--green)">Artes Digitales</strong> para crear productos y sistemas que gestionen, procesen y distribuyan contenido multimedia.</p>
+      <p>Es una carrera que responde a la necesidad de profesionales capaces de dominar simultáneamente el mundo técnico y el creativo.</p>
+      <div class="ing-stats">
+        <div class="ing-stat"><span class="ing-stat-num" id="stat1">0</span><span class="ing-stat-label">Disciplinas integradas</span></div>
+        <div class="ing-stat"><span class="ing-stat-num" id="stat2">0</span><span class="ing-stat-label">Áreas de aplicación</span></div>
+        <div class="ing-stat"><span class="ing-stat-num" id="stat3">0%</span><span class="ing-stat-label">Crecimiento laboral 2023–2030</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="max-width:1100px;margin:0 auto 1rem;padding:0 2rem;text-align:center;">
+    <div class="section-tag">// PILARES FUNDAMENTALES</div>
+    <h3 style="font-family:'Orbitron',sans-serif;font-size:1rem;color:var(--text);margin:0.5rem 0 2rem;letter-spacing:2px;">Los 6 pilares que sostienen la Ingeniería Multimedia</h3>
+  </div>
+  <div class="pillars-grid">
+    <div class="pillar-card" style="--p-color:var(--cyan);--p-glow:#00f5ff22;"><div class="pillar-num">01</div><div class="pillar-icon">💻</div><div class="pillar-title">Programación</div><div class="pillar-desc">Desarrollo de software, algoritmos y lógica computacional aplicada a sistemas multimedia interactivos.</div></div>
+    <div class="pillar-card" style="--p-color:var(--purple);--p-glow:#bf00ff22;"><div class="pillar-num">02</div><div class="pillar-icon">📐</div><div class="pillar-title">Diseño Digital</div><div class="pillar-desc">Principios del diseño visual, UX/UI, composición, tipografía y comunicación visual efectiva.</div></div>
+    <div class="pillar-card" style="--p-color:var(--pink);--p-glow:#ff006e22;"><div class="pillar-num">03</div><div class="pillar-icon">🔊</div><div class="pillar-title">Procesamiento de Señales</div><div class="pillar-desc">Técnicas de compresión, codificación y procesamiento digital de audio, video e imágenes.</div></div>
+    <div class="pillar-card" style="--p-color:var(--green);--p-glow:#39ff1422;"><div class="pillar-num">04</div><div class="pillar-icon">🌐</div><div class="pillar-title">Redes y Sistemas</div><div class="pillar-desc">Protocolos de transmisión, streaming, arquitecturas de servidor y distribución de contenidos.</div></div>
+    <div class="pillar-card" style="--p-color:var(--orange);--p-glow:#ff6b0022;"><div class="pillar-num">05</div><div class="pillar-icon">🧪</div><div class="pillar-title">Investigación y Desarrollo</div><div class="pillar-desc">Metodologías de investigación, prototipado, testing y evaluación de experiencias de usuario.</div></div>
+    <div class="pillar-card" style="--p-color:var(--yellow);--p-glow:#ffe60022;"><div class="pillar-num">06</div><div class="pillar-icon">📊</div><div class="pillar-title">Gestión de Proyectos</div><div class="pillar-desc">Planificación, dirección y control de proyectos multimedia desde la concepción hasta el lanzamiento.</div></div>
+  </div>
+  <div class="areas-section">
+    <h3>// ÁREAS DE APLICACIÓN PROFESIONAL</h3>
+    <div class="areas-grid">
+      <div class="area-item"><span class="area-emoji">🎮</span><div><div class="area-text">Videojuegos</div><div class="area-sub">Game design, desarrollo, narrativa</div></div></div>
+      <div class="area-item"><span class="area-emoji">🎬</span><div><div class="area-text">Cine y Animación</div><div class="area-sub">VFX, motion graphics, 3D</div></div></div>
+      <div class="area-item"><span class="area-emoji">🏥</span><div><div class="area-text">Salud Digital</div><div class="area-sub">Simuladores médicos, e-health</div></div></div>
+      <div class="area-item"><span class="area-emoji">🎓</span><div><div class="area-text">E-Learning</div><div class="area-sub">Plataformas educativas, MOOCs</div></div></div>
+      <div class="area-item"><span class="area-emoji">🛍️</span><div><div class="area-text">Marketing Digital</div><div class="area-sub">Publicidad, branding, campañas</div></div></div>
+      <div class="area-item"><span class="area-emoji">🏛️</span><div><div class="area-text">Museos y Cultura</div><div class="area-sub">Instalaciones interactivas, AR</div></div></div>
+      <div class="area-item"><span class="area-emoji">🏙️</span><div><div class="area-text">Ciudad Inteligente</div><div class="area-sub">Señalética digital, IoT</div></div></div>
+      <div class="area-item"><span class="area-emoji">🥽</span><div><div class="area-text">Realidad Virtual/AR</div><div class="area-sub">Metaverso, experiencias inmersivas</div></div></div>
+    </div>
+  </div>
+  <div style="max-width:1100px;margin:0 auto;padding:0 2rem 1rem;">
+    <div class="info-box" style="border-left-color:var(--purple)">
+      <strong style="color:var(--purple)">¿Ingeniería o Diseño?</strong> La Ingeniería Multimedia es única porque <strong>no elige entre técnica y creatividad</strong>. Un ingeniero multimedia debe entender el código que hace funcionar una animación, el algoritmo que comprime un video, el diseño que hace que la interfaz sea intuitiva, y la narrativa que hace que el contenido sea impactante.
+    </div>
+  </div>
+  <button class="nav-section-btn" onclick="goTo('screen-roles')">SIGUIENTE: ROLES PROFESIONALES →</button>
+</section>
+
+<!-- ========================
+     SCREEN 3 – ROLES
+======================== -->
+<section id="screen-roles" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 03</div>
+    <h2 class="section-title">Roles Profesionales</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">El universo multimedia ofrece una amplia gama de especializaciones. Conoce los roles más demandados.</p>
+  </div>
+  <div class="roles-intro">El ingeniero multimedia puede especializarse en diferentes áreas según sus intereses y habilidades. Cada rol combina competencias técnicas únicas con capacidades creativas, formando perfiles altamente versátiles y demandados en el mercado laboral global.</div>
+  <div class="roles-grid">
+    <div class="role-card" style="--r-color:var(--cyan);--r-bg1:#0a1628;--r-bg2:#0d1a30;--r-glow:#00f5ff33;">
+      <div class="role-header"><div class="role-icon-wrap" style="background:var(--cyan);color:#000;">💻</div><div class="role-header-text"><h3>Desarrollador Multimedia</h3><div class="role-subtitle">Frontend / Fullstack / Apps interactivas</div></div></div>
+      <div class="role-body"><p class="role-desc">Crea aplicaciones, sitios web y software interactivo que integra contenido multimedia. Domina lenguajes de programación y tecnologías web avanzadas.</p>
+        <div class="role-skills"><span class="skill-tag">JavaScript</span><span class="skill-tag">HTML5 Canvas</span><span class="skill-tag">WebGL</span><span class="skill-tag">APIs Web</span><span class="skill-tag">Python</span><span class="skill-tag">Three.js</span></div>
+        <div class="role-salary"><span>💰</span><span class="salary-label">Rango salarial:</span><span class="salary-value">$2,500 – $6,000/mes</span></div>
+      </div>
+    </div>
+    <div class="role-card" style="--r-color:var(--purple);--r-bg1:#1a0a2e;--r-bg2:#200d35;--r-glow:#bf00ff33;">
+      <div class="role-header"><div class="role-icon-wrap" style="background:var(--purple);color:#fff;">🎨</div><div class="role-header-text"><h3>Diseñador UX/UI</h3><div class="role-subtitle">Experiencia de usuario / Interfaz</div></div></div>
+      <div class="role-body"><p class="role-desc">Diseña la experiencia completa del usuario, desde la arquitectura de información hasta los elementos visuales e interactivos de una interfaz digital.</p>
+        <div class="role-skills"><span class="skill-tag" style="border-color:var(--purple);color:var(--purple);">Figma</span><span class="skill-tag" style="border-color:var(--purple);color:var(--purple);">Adobe XD</span><span class="skill-tag" style="border-color:var(--purple);color:var(--purple);">Prototipado</span><span class="skill-tag" style="border-color:var(--purple);color:var(--purple);">User Research</span></div>
+        <div class="role-salary"><span>💰</span><span class="salary-label">Rango salarial:</span><span class="salary-value">$2,000 – $5,500/mes</span></div>
+      </div>
+    </div>
+    <div class="role-card" style="--r-color:var(--pink);--r-bg1:#1a0a14;--r-bg2:#220d1a;--r-glow:#ff006e33;">
+      <div class="role-header"><div class="role-icon-wrap" style="background:var(--pink);color:#fff;">🎬</div><div class="role-header-text"><h3>Productor Audiovisual</h3><div class="role-subtitle">Video / Animación / Motion Graphics</div></div></div>
+      <div class="role-body"><p class="role-desc">Concibe, dirige y produce contenido audiovisual para medios digitales. Domina la narrativa visual, la edición y los efectos especiales.</p>
+        <div class="role-skills"><span class="skill-tag" style="border-color:var(--pink);color:var(--pink);">Premiere Pro</span><span class="skill-tag" style="border-color:var(--pink);color:var(--pink);">After Effects</span><span class="skill-tag" style="border-color:var(--pink);color:var(--pink);">DaVinci Resolve</span><span class="skill-tag" style="border-color:var(--pink);color:var(--pink);">Color Grading</span></div>
+        <div class="role-salary"><span>💰</span><span class="salary-label">Rango salarial:</span><span class="salary-value">$1,800 – $5,000/mes</span></div>
+      </div>
+    </div>
+    <div class="role-card" style="--r-color:var(--green);--r-bg1:#0a1a0a;--r-bg2:#0d200d;--r-glow:#39ff1433;">
+      <div class="role-header"><div class="role-icon-wrap" style="background:var(--green);color:#000;">🎮</div><div class="role-header-text"><h3>Game Designer</h3><div class="role-subtitle">Videojuegos / Gamificación / XR</div></div></div>
+      <div class="role-body"><p class="role-desc">Diseña y desarrolla experiencias de juego, mecánicas interactivas y mundos virtuales. Combina programación, arte y narrativa.</p>
+        <div class="role-skills"><span class="skill-tag" style="border-color:var(--green);color:var(--green);">Unity</span><span class="skill-tag" style="border-color:var(--green);color:var(--green);">Unreal Engine</span><span class="skill-tag" style="border-color:var(--green);color:var(--green);">Blender</span><span class="skill-tag" style="border-color:var(--green);color:var(--green);">C#</span></div>
+        <div class="role-salary"><span>💰</span><span class="salary-label">Rango salarial:</span><span class="salary-value">$2,200 – $7,000/mes</span></div>
+      </div>
+    </div>
+    <div class="role-card" style="--r-color:var(--orange);--r-bg1:#1a1000;--r-bg2:#201400;--r-glow:#ff6b0033;">
+      <div class="role-header"><div class="role-icon-wrap" style="background:var(--orange);color:#000;">📡</div><div class="role-header-text"><h3>Especialista en Streaming</h3><div class="role-subtitle">Distribución / CDN / Broadcasting</div></div></div>
+      <div class="role-body"><p class="role-desc">Gestiona la infraestructura técnica para transmisión de contenido en tiempo real, optimización de redes y plataformas de distribución.</p>
+        <div class="role-skills"><span class="skill-tag" style="border-color:var(--orange);color:var(--orange);">FFmpeg</span><span class="skill-tag" style="border-color:var(--orange);color:var(--orange);">WebRTC</span><span class="skill-tag" style="border-color:var(--orange);color:var(--orange);">HLS/DASH</span><span class="skill-tag" style="border-color:var(--orange);color:var(--orange);">AWS Media</span></div>
+        <div class="role-salary"><span>💰</span><span class="salary-label">Rango salarial:</span><span class="salary-value">$2,800 – $6,500/mes</span></div>
+      </div>
+    </div>
+    <div class="role-card" style="--r-color:var(--yellow);--r-bg1:#1a1a00;--r-bg2:#202000;--r-glow:#ffe60033;">
+      <div class="role-header"><div class="role-icon-wrap" style="background:var(--yellow);color:#000;">📈</div><div class="role-header-text"><h3>Director Creativo Digital</h3><div class="role-subtitle">Estrategia / Branding / Liderazgo</div></div></div>
+      <div class="role-body"><p class="role-desc">Lidera la visión creativa de proyectos multimedia. Coordina equipos multidisciplinarios y define la identidad visual de marcas.</p>
+        <div class="role-skills"><span class="skill-tag" style="border-color:var(--yellow);color:var(--yellow);">Branding</span><span class="skill-tag" style="border-color:var(--yellow);color:var(--yellow);">Estrategia</span><span class="skill-tag" style="border-color:var(--yellow);color:var(--yellow);">Liderazgo</span><span class="skill-tag" style="border-color:var(--yellow);color:var(--yellow);">Adobe Suite</span></div>
+        <div class="role-salary"><span>💰</span><span class="salary-label">Rango salarial:</span><span class="salary-value">$3,500 – $9,000/mes</span></div>
+      </div>
+    </div>
+  </div>
+  <button class="nav-section-btn" onclick="goTo('screen-habilidades')">SIGUIENTE: HABILIDADES →</button>
+</section>
+
+<!-- ========================
+     SCREEN 4 – HABILIDADES
+======================== -->
+<section id="screen-habilidades" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 04</div>
+    <h2 class="section-title">Habilidades del Ingeniero</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">El perfil completo de competencias técnicas y humanas que necesita dominar un profesional multimedia.</p>
+  </div>
+  <div class="skills-layout">
+    <div>
+      <div class="skills-col-title"><span></span>HABILIDADES TÉCNICAS<span></span></div>
+      <div class="skill-bar-item"><div class="skill-bar-header"><span class="skill-bar-name">Programación Web (HTML/CSS/JS)</span><span class="skill-bar-pct">92%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-width="92" style="--bar-color:linear-gradient(90deg,var(--cyan),var(--blue))"></div></div></div>
+      <div class="skill-bar-item"><div class="skill-bar-header"><span class="skill-bar-name">Diseño Gráfico y UX/UI</span><span class="skill-bar-pct">85%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-width="85" style="--bar-color:linear-gradient(90deg,var(--purple),var(--pink))"></div></div></div>
+      <div class="skill-bar-item"><div class="skill-bar-header"><span class="skill-bar-name">Producción Audiovisual</span><span class="skill-bar-pct">80%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-width="80" style="--bar-color:linear-gradient(90deg,var(--pink),var(--orange))"></div></div></div>
+      <div class="skill-bar-item"><div class="skill-bar-header"><span class="skill-bar-name">Procesamiento de Señales Digitales</span><span class="skill-bar-pct">75%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-width="75" style="--bar-color:linear-gradient(90deg,var(--green),var(--cyan))"></div></div></div>
+      <div class="skill-bar-item"><div class="skill-bar-header"><span class="skill-bar-name">Redes y Sistemas Distribuidos</span><span class="skill-bar-pct">70%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-width="70" style="--bar-color:linear-gradient(90deg,var(--blue),var(--purple))"></div></div></div>
+      <div class="skill-bar-item"><div class="skill-bar-header"><span class="skill-bar-name">Bases de Datos y CMS</span><span class="skill-bar-pct">78%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-width="78" style="--bar-color:linear-gradient(90deg,var(--orange),var(--yellow))"></div></div></div>
+      <div class="skill-bar-item"><div class="skill-bar-header"><span class="skill-bar-name">Inteligencia Artificial Aplicada</span><span class="skill-bar-pct">65%</span></div><div class="skill-bar-track"><div class="skill-bar-fill" data-width="65" style="--bar-color:linear-gradient(90deg,var(--yellow),var(--orange))"></div></div></div>
+    </div>
+    <div>
+      <div class="skills-col-title" style="color:var(--purple)"><span style="background:linear-gradient(90deg,var(--purple),transparent)"></span>HABILIDADES BLANDAS<span style="background:linear-gradient(90deg,transparent,var(--purple))"></span></div>
+      <div class="soft-skills-grid">
+        <div class="soft-card"><div class="soft-icon">🧠</div><div class="soft-name">Pensamiento Crítico</div></div>
+        <div class="soft-card"><div class="soft-icon">🎨</div><div class="soft-name">Creatividad</div></div>
+        <div class="soft-card"><div class="soft-icon">🤝</div><div class="soft-name">Trabajo en Equipo</div></div>
+        <div class="soft-card"><div class="soft-icon">💬</div><div class="soft-name">Comunicación</div></div>
+        <div class="soft-card"><div class="soft-icon">⚡</div><div class="soft-name">Adaptabilidad</div></div>
+        <div class="soft-card"><div class="soft-icon">🎯</div><div class="soft-name">Gestión del Tiempo</div></div>
+        <div class="soft-card"><div class="soft-icon">🔍</div><div class="soft-name">Investigación</div></div>
+        <div class="soft-card"><div class="soft-icon">🚀</div><div class="soft-name">Liderazgo</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="tools-section">
+    <div class="tools-title">// ECOSISTEMA DE HERRAMIENTAS</div>
+    <div class="tools-grid">
+      <div class="tool-item"><span class="tool-emoji">🎬</span><div><div class="tool-name">Adobe Premiere</div><div class="tool-cat">Edición de video</div></div></div>
+      <div class="tool-item"><span class="tool-emoji">✨</span><div><div class="tool-name">After Effects</div><div class="tool-cat">Motion graphics</div></div></div>
+      <div class="tool-item"><span class="tool-emoji">🖼️</span><div><div class="tool-name">Photoshop</div><div class="tool-cat">Imagen digital</div></div></div>
+      <div class="tool-item"><span class="tool-emoji">🎨</span><div><div class="tool-name">Figma</div><div class="tool-cat">UX/UI Design</div></div></div>
+      <div class="tool-item"><span class="tool-emoji">🎮</span><div><div class="tool-name">Unity 3D</div><div class="tool-cat">Videojuegos</div></div></div>
+      <div class="tool-item"><span class="tool-emoji">🌐</span><div><div class="tool-name">Blender</div><div class="tool-cat">Modelado 3D</div></div></div>
+      <div class="tool-item"><span class="tool-emoji">🎵</span><div><div class="tool-name">Audacity</div><div class="tool-cat">Audio digital</div></div></div>
+      <div class="tool-item"><span class="tool-emoji">💻</span><div><div class="tool-name">VS Code</div><div class="tool-cat">Desarrollo web</div></div></div>
+    </div>
+  </div>
+  <button class="nav-section-btn" onclick="goTo('screen-mundos')">SIGUIENTE: LOS 4 MUNDOS →</button>
+</section>
+
+<!-- ========================
+     SCREEN 5 – MUNDOS
+======================== -->
+<section id="screen-mundos" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 05</div>
+    <h2 class="section-title">Los 4 Mundos de NEXARA</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">El núcleo NEXARA se fragmentó en 4 dimensiones. Explora cada mundo para dominar los fundamentos técnicos del universo multimedia.</p>
+  </div>
+  <div class="mundos-container">
+    <div class="nexara-core" onclick="pulseCore()" title="Núcleo NEXARA">
+      <div class="nexara-core-orb"></div>
+      <div class="nexara-core-ring1"></div>
+      <div class="nexara-core-ring2"></div>
+      <div class="nexara-core-center">NEXARA</div>
+    </div>
+    <div class="mundos-grid">
+      <div class="mundo-card" style="--m-color:var(--cyan);--m-glow:#00f5ff22;" onclick="openMundo(0)">
+        <span class="mundo-emoji">🔊</span>
+        <div class="mundo-name">SONÓSFERA</div>
+        <div class="mundo-sub">Audio Digital & Señales</div>
+      </div>
+      <div class="mundo-card" style="--m-color:var(--purple);--m-glow:#bf00ff22;" onclick="openMundo(1)">
+        <span class="mundo-emoji" style="animation-delay:1s">👁️</span>
+        <div class="mundo-name">VISÓNICA</div>
+        <div class="mundo-sub">Imagen Digital & Color</div>
+      </div>
+      <div class="mundo-card" style="--m-color:var(--pink);--m-glow:#ff006e22;" onclick="openMundo(2)">
+        <span class="mundo-emoji" style="animation-delay:2s">🎬</span>
+        <div class="mundo-name">CINEMAXIS</div>
+        <div class="mundo-sub">Video Digital & Codecs</div>
+      </div>
+      <div class="mundo-card" style="--m-color:var(--green);--m-glow:#39ff1422;" onclick="openMundo(3)">
+        <span class="mundo-emoji" style="animation-delay:3s">⚡</span>
+        <div class="mundo-name">DATAFORGE</div>
+        <div class="mundo-sub">Redes & Protocolos Web</div>
+      </div>
+    </div>
+  </div>
+  <button class="nav-section-btn" onclick="goTo('screen-timeline')">SIGUIENTE: LÍNEA DE TIEMPO →</button>
+</section>
+
+<!-- MUNDO MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeMundo(event)">
+  <div class="modal-box" id="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-title">MUNDO</div>
+        <div class="modal-sub" id="modal-sub">Sub</div>
+      </div>
+      <button class="modal-close" onclick="closeMundoBtn()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-content"></div>
+  </div>
+</div>
+
+<!-- ========================
+     SCREEN 6 – TIMELINE
+======================== -->
+<section id="screen-timeline" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 06</div>
+    <h2 class="section-title">Historia de la Multimedia</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">Desde los primeros experimentos hasta la era del metaverso. Haz clic en cada hito para expandir la información.</p>
+  </div>
+  <div class="timeline-wrap">
+    <div class="tl-item" style="--tl-color:var(--cyan)">
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">1945</div>
+          <div class="tl-title">El Memex — Precursor Conceptual</div>
+          <div class="tl-desc">Vannevar Bush publica "As We May Think", describiendo el Memex, una máquina conceptual que anticipó hipertexto y multimedia interactiva.</div>
+          <div class="tl-detail">El artículo en The Atlantic Monthly propuso un dispositivo que permitiría almacenar y recuperar información de forma no lineal. Fue la primera visión conceptual de lo que hoy conocemos como multimedia hipermedia.</div>
+        </div>
+      </div>
+      <div class="tl-dot"></div>
+      <div class="tl-side"></div>
+    </div>
+    <div class="tl-item" style="--tl-color:var(--purple)">
+      <div class="tl-side"></div>
+      <div class="tl-dot"></div>
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">1965</div>
+          <div class="tl-title">HyperText — Ted Nelson</div>
+          <div class="tl-desc">Ted Nelson acuña el término "hipertexto" y desarrolla el concepto de Xanadu, primera arquitectura de información no lineal.</div>
+          <div class="tl-detail">Nelson imaginó un sistema universal de almacenamiento de documentos interconectados. Aunque Xanadu nunca se completó, sus ideas fundamentaron la World Wide Web décadas después.</div>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item" style="--tl-color:var(--pink)">
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">1984</div>
+          <div class="tl-title">Apple Macintosh — GUI Masiva</div>
+          <div class="tl-desc">El primer Mac populariza la interfaz gráfica de usuario, democratizando el acceso a la creación de contenido multimedia.</div>
+          <div class="tl-detail">Con el Macintosh, el público general pudo por primera vez interactuar con computadoras usando ventanas, iconos y el mouse. Nació el concepto de "diseño de interfaz" como disciplina.</div>
+        </div>
+      </div>
+      <div class="tl-dot"></div>
+      <div class="tl-side"></div>
+    </div>
+    <div class="tl-item" style="--tl-color:var(--green)">
+      <div class="tl-side"></div>
+      <div class="tl-dot"></div>
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">1991</div>
+          <div class="tl-title">World Wide Web — Tim Berners-Lee</div>
+          <div class="tl-desc">Se lanza la WWW, unificando hipertexto, internet y medios digitales en una plataforma global de información.</div>
+          <div class="tl-detail">Berners-Lee propuso el HTTP, HTML y las URLs como estándares abiertos. La web transformó la multimedia de productos empaquetados a experiencias distribuidas y globales.</div>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item" style="--tl-color:var(--orange)">
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">1995</div>
+          <div class="tl-title">Era del CD-ROM Multimedia</div>
+          <div class="tl-desc">Los CD-ROM interactivos revolucionan la educación y el entretenimiento con experiencias audiovisuales completas.</div>
+          <div class="tl-detail">Enciclopedias como Encarta, videojuegos como Myst y material educativo con audio y video integrados definieron la "Edad de Oro del CD-ROM". Era la primera multimedia masiva para consumidores.</div>
+        </div>
+      </div>
+      <div class="tl-dot"></div>
+      <div class="tl-side"></div>
+    </div>
+    <div class="tl-item" style="--tl-color:var(--yellow)">
+      <div class="tl-side"></div>
+      <div class="tl-dot"></div>
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">2007</div>
+          <div class="tl-title">iPhone — Multimedia Móvil</div>
+          <div class="tl-desc">El primer iPhone unifica teléfono, reproductor multimedia e internet en un dispositivo táctil, definiendo la era móvil.</div>
+          <div class="tl-detail">Steve Jobs presentó el iPhone como "revolucionario". Cambió para siempre cómo se consume multimedia: en cualquier lugar, en cualquier momento. Nació el ecosistema de apps multimedia.</div>
+        </div>
+      </div>
+    </div>
+    <div class="tl-item" style="--tl-color:var(--cyan)">
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">2016+</div>
+          <div class="tl-title">VR/AR & Metaverso</div>
+          <div class="tl-desc">Oculus Rift, HoloLens y el concepto del Metaverso definen la próxima frontera de la experiencia multimedia inmersiva.</div>
+          <div class="tl-detail">La multimedia inmersiva promete fusionar el mundo físico y digital. Con Unity, Unreal Engine y plataformas como Horizon Worlds, la creación de espacios virtuales interactivos es ya una realidad comercial.</div>
+        </div>
+      </div>
+      <div class="tl-dot"></div>
+      <div class="tl-side"></div>
+    </div>
+    <div class="tl-item" style="--tl-color:var(--purple)">
+      <div class="tl-side"></div>
+      <div class="tl-dot"></div>
+      <div class="tl-side">
+        <div class="tl-card" onclick="toggleTL(this)">
+          <div class="tl-year">2023+</div>
+          <div class="tl-title">IA Generativa & Multimedia</div>
+          <div class="tl-desc">La inteligencia artificial generativa (DALL·E, Sora, Stable Diffusion) redefine la creación de contenido multimedia.</div>
+          <div class="tl-detail">La IA ahora puede generar imágenes, videos, música y texto de calidad profesional. Los ingenieros multimedia deben integrar estas herramientas en sus flujos de trabajo para mantenerse relevantes.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="nav-section-btn" onclick="goTo('screen-vault')">SIGUIENTE: BÓVEDA MULTIMEDIA →</button>
+</section>
+
+<!-- ========================
+     SCREEN 7 – VAULT
+======================== -->
+<section id="screen-vault" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 07</div>
+    <h2 class="section-title">Bóveda Multimedia</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">Explora recursos visuales, videos educativos y gráficos interactivos del universo multimedia.</p>
+  </div>
+  <div class="vault-tabs">
+    <button class="vault-tab active" onclick="switchTab('videos',this)">🎬 VIDEOS</button>
+    <button class="vault-tab" onclick="switchTab('svg',this)">⚡ GRÁFICOS SVG</button>
+    <button class="vault-tab" onclick="switchTab('imgs',this)">🖼️ CONCEPTOS</button>
+  </div>
+  <div id="panel-videos" class="vault-panel active">
+  <div class="video-grid">
+    <div class="video-item">
+      <h4>¿QUÉ ES LA MULTIMEDIA?</h4>
+      <button class="open-video-btn" data-video-id="I9CpgR-hTdM">Ver aquí</button>
+    </div>
+
+    <div class="video-item">
+      <h4>COMPRESIÓN DE VIDEO H.264</h4>
+      <button class="open-video-btn" data-video-id="BZi_Ub8oJ6Y">Ver aquí</button>
+    </div>
+
+    <div class="video-item">
+      <h4>DISEÑO UX/UI FUNDAMENTOS</h4>
+      <button class="open-video-btn" data-video-id="ODpB9-MCa5s">Ver aquí</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REPRODUCTOR -->
+<div id="videoModal" class="video-modal" aria-hidden="true">
+  <div class="video-modal-box">
+    <button id="closeVideoModal" class="video-close" type="button">Cerrar</button>
+
+    <div class="video-frame-wrap">
+      <iframe
+        id="youtubeFrame"
+        src=""
+        title="Reproductor de YouTube"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allowfullscreen
+      ></iframe>
+    </div>
+
+    <p class="video-help">
+      Si aparece Error 153, ese video no permite incrustación.
+      <a id="ytFallback" href="#" target="_blank" rel="noreferrer">Ver en YouTube</a>
+    </p>
+  </div>
+</div>
+  <div id="panel-svg" class="vault-panel">
+    <div class="svg-grid">
+      <div class="svg-item">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <rect width="200" height="120" fill="#0d1117" rx="8"/>
+          <polyline points="5,60 22,30 39,60 56,15 73,60 90,5 107,60 124,40 141,60 158,25 175,60 192,60" fill="none" stroke="#00f5ff" stroke-width="2"/>
+          <line x1="0" y1="60" x2="200" y2="60" stroke="#00f5ff22" stroke-width="1"/>
+          <text x="100" y="110" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">FORMA DE ONDA PCM — 44.1kHz</text>
+        </svg>
+        <h4>ONDA DE AUDIO DIGITAL</h4>
+      </div>
+      <div class="svg-item">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <rect width="200" height="120" fill="#0d1117" rx="8"/>
+          <rect x="10" y="20" width="20" height="20" fill="#ff0000"/><rect x="32" y="20" width="20" height="20" fill="#00ff00"/><rect x="54" y="20" width="20" height="20" fill="#0000ff"/>
+          <rect x="76" y="20" width="20" height="20" fill="#ff00ff"/><rect x="10" y="42" width="20" height="20" fill="#00ffff"/><rect x="32" y="42" width="20" height="20" fill="#ffff00"/>
+          <rect x="54" y="42" width="20" height="20" fill="#ff8800"/><rect x="76" y="42" width="20" height="20" fill="#8800ff"/>
+          <text x="140" y="40" text-anchor="middle" fill="#bf00ff" font-size="14" font-family="Orbitron">RGB</text>
+          <text x="140" y="58" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">Modelo aditivo</text>
+          <text x="140" y="72" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">16.7M colores</text>
+          <text x="100" y="110" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">PALETA DE COLOR DIGITAL</text>
+        </svg>
+        <h4>MODELO DE COLOR RGB</h4>
+      </div>
+      <div class="svg-item">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <rect width="200" height="120" fill="#0d1117" rx="8"/>
+          <rect x="10" y="25" width="50" height="40" fill="#1a0a14" stroke="#ff006e" stroke-width="1.5" rx="3"/>
+          <text x="35" y="48" text-anchor="middle" fill="#ff006e" font-size="16">🏙️</text>
+          <rect x="75" y="25" width="50" height="40" fill="#1a0a14" stroke="#ff006e66" stroke-width="1" rx="3"/>
+          <text x="100" y="48" text-anchor="middle" fill="#ff006e88" font-size="16">🏙️</text>
+          <rect x="140" y="25" width="50" height="40" fill="#1a0a14" stroke="#ff006e33" stroke-width="1" rx="3"/>
+          <text x="165" y="48" text-anchor="middle" fill="#ff006e55" font-size="16">🏙️</text>
+          <text x="35" y="80" text-anchor="middle" fill="#ff006e" font-size="7" font-family="Share Tech Mono">I-frame</text>
+          <text x="100" y="80" text-anchor="middle" fill="#ff006e88" font-size="7" font-family="Share Tech Mono">P-frame</text>
+          <text x="165" y="80" text-anchor="middle" fill="#ff006e55" font-size="7" font-family="Share Tech Mono">B-frame</text>
+          <text x="100" y="110" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">COMPRESIÓN DE VIDEO GOP</text>
+        </svg>
+        <h4>FRAMES DE VIDEO H.264</h4>
+      </div>
+      <div class="svg-item">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <rect width="200" height="120" fill="#0d1117" rx="8"/>
+          <rect x="10" y="30" width="45" height="30" fill="#0d2010" stroke="#39ff14" stroke-width="1.5" rx="4"/>
+          <text x="32" y="48" text-anchor="middle" fill="#39ff14" font-size="14">💻</text>
+          <rect x="145" y="30" width="45" height="30" fill="#0d2010" stroke="#39ff14" stroke-width="1.5" rx="4"/>
+          <text x="167" y="48" text-anchor="middle" fill="#39ff14" font-size="14">🖥️</text>
+          <line x1="55" y1="45" x2="145" y2="45" stroke="#39ff14" stroke-width="1.5" stroke-dasharray="6,3">
+            <animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1.5s" repeatCount="indefinite"/>
+          </line>
+          <text x="100" y="43" text-anchor="middle" fill="#39ff14" font-size="8" font-family="Share Tech Mono">HTTP/3</text>
+          <text x="100" y="110" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">PROTOCOLO WEB HTTP/3</text>
+        </svg>
+        <h4>TRANSMISIÓN DE RED</h4>
+      </div>
+      <div class="svg-item">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <rect width="200" height="120" fill="#0d1117" rx="8"/>
+          <circle cx="100" cy="55" r="35" fill="none" stroke="#00f5ff22" stroke-width="1"/>
+          <circle cx="100" cy="55" r="20" fill="none" stroke="#00f5ff44" stroke-width="1"/>
+          <circle cx="100" cy="55" r="8" fill="#00f5ff" opacity="0.8"/>
+          <line x1="100" y1="20" x2="100" y2="90" stroke="#00f5ff33" stroke-width="1"/>
+          <line x1="65" y1="55" x2="135" y2="55" stroke="#00f5ff33" stroke-width="1"/>
+          <text x="100" y="110" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">RESOLUCIÓN Y PÍXELES</text>
+        </svg>
+        <h4>ESTRUCTURA DE IMAGEN</h4>
+      </div>
+      <div class="svg-item">
+        <svg width="200" height="120" viewBox="0 0 200 120">
+          <rect width="200" height="120" fill="#0d1117" rx="8"/>
+          <rect x="20" y="20" width="160" height="8" rx="4" fill="#ffffff11"/>
+          <rect x="20" y="20" width="130" height="8" rx="4" fill="url(#barGrad)"/>
+          <defs><linearGradient id="barGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#00f5ff"/><stop offset="100%" stop-color="#bf00ff"/></linearGradient></defs>
+          <rect x="20" y="38" width="160" height="8" rx="4" fill="#ffffff11"/>
+          <rect x="20" y="38" width="80" height="8" rx="4" fill="#ff006e"/>
+          <rect x="20" y="56" width="160" height="8" rx="4" fill="#ffffff11"/>
+          <rect x="20" y="56" width="110" height="8" rx="4" fill="#39ff14"/>
+          <text x="20" y="80" fill="#94a3b8" font-size="8" font-family="Rajdhani">92% Web Dev</text>
+          <text x="20" y="92" fill="#94a3b8" font-size="8" font-family="Rajdhani">50% Video Prod</text>
+          <text x="20" y="104" fill="#94a3b8" font-size="8" font-family="Rajdhani">69% UI/UX</text>
+        </svg>
+        <h4>PERFIL DE HABILIDADES</h4>
+      </div>
+    </div>
+  </div>
+  <div id="panel-imgs" class="vault-panel">
+    <div class="img-grid">
+      <div class="img-item"><div class="img-placeholder" style="background:linear-gradient(135deg,#0a0f26,#0d1530);">🎵</div><div class="img-item-info"><div class="img-item-title">Procesamiento de Audio</div><div class="img-item-desc">DAWs, síntesis, efectos DSP</div></div></div>
+      <div class="img-item"><div class="img-placeholder" style="background:linear-gradient(135deg,#1a0a2e,#200d35);">🖼️</div><div class="img-item-info"><div class="img-item-title">Imagen Digital</div><div class="img-item-desc">Píxeles, resolución, compresión</div></div></div>
+      <div class="img-item"><div class="img-placeholder" style="background:linear-gradient(135deg,#1a0a14,#220d1a);">🎬</div><div class="img-item-info"><div class="img-item-title">Producción de Video</div><div class="img-item-desc">Codecs, streaming, FPS</div></div></div>
+      <div class="img-item"><div class="img-placeholder" style="background:linear-gradient(135deg,#0a1a0a,#0d200d);">🌐</div><div class="img-item-info"><div class="img-item-title">Redes Multimedia</div><div class="img-item-desc">CDN, WebRTC, HTTP/3</div></div></div>
+      <div class="img-item"><div class="img-placeholder" style="background:linear-gradient(135deg,#1a1000,#201400);">🎮</div><div class="img-item-info"><div class="img-item-title">Videojuegos</div><div class="img-item-desc">Unity, Unreal, Game Design</div></div></div>
+      <div class="img-item"><div class="img-placeholder" style="background:linear-gradient(135deg,#0a0a1a,#0d0d20);">🥽</div><div class="img-item-info"><div class="img-item-title">Realidad Virtual</div><div class="img-item-desc">VR/AR, metaverso, XR</div></div></div>
+    </div>
+  </div>
+  <button class="nav-section-btn" onclick="goTo('screen-escape')">SIGUIENTE: ESCAPE ROOM →</button>
+</section>
+
+<!-- ========================
+     SCREEN 8 – ESCAPE ROOM
+======================== -->
+<section id="screen-escape" class="screen">
+  <div class="section-header">
+    <div class="section-tag">// MÓDULO 08</div>
+    <h2 class="section-title">Escape Room NEXARA</h2>
+    <div class="section-line"></div>
+    <p class="section-lead">Demuestra tus conocimientos. Completa las actividades de cada mundo para desbloquear el siguiente y convertirte en Ingeniero NEXARA.</p>
+  </div>
+
+  <div class="escape-wrap">
+    <!-- WORLD MAP SELECTOR -->
+    <div id="escape-worldmap-section">
+      <div style="text-align:center;margin-bottom:1.5rem;">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--dim);letter-spacing:3px;margin-bottom:0.5rem;">SELECCIONA UN MUNDO</div>
+        <div style="font-family:'Orbitron',sans-serif;font-size:0.85rem;color:var(--cyan);letter-spacing:2px;" id="escape-total-score-display">PUNTOS TOTALES: 0</div>
+      </div>
+      <div class="escape-worldmap" id="escape-worldmap">
+        <div class="escape-world-card" id="ewc-0" style="--ew-color:var(--cyan);--ew-glow:#00f5ff33;" onclick="enterWorld(0)">
+          <span class="ew-lock-icon" id="ewlock-0" style="display:none;">🔒</span>
+          <span class="ew-stars" id="ewstars-0"></span>
+          <span class="ew-emoji">🔊</span>
+          <div class="ew-name">SONÓSFERA</div>
+          <div class="ew-sub">Audio Digital</div>
+          <div class="ew-status available" id="ewstatus-0">DISPONIBLE</div>
+          <div class="escape-world-progress" id="ewprog-0">
+            <div class="ewp-dot" id="ewdot-0-0"></div>
+            <div class="ewp-dot" id="ewdot-0-1"></div>
+            <div class="ewp-dot" id="ewdot-0-2"></div>
+          </div>
+        </div>
+        <div class="escape-world-card locked" id="ewc-1" style="--ew-color:var(--purple);--ew-glow:#bf00ff33;" onclick="enterWorld(1)">
+          <span class="ew-lock-icon" id="ewlock-1">🔒</span>
+          <span class="ew-stars" id="ewstars-1"></span>
+          <span class="ew-emoji">👁️</span>
+          <div class="ew-name">VISÓNICA</div>
+          <div class="ew-sub">Imagen Digital</div>
+          <div class="ew-status locked" id="ewstatus-1">🔒 BLOQUEADO</div>
+          <div class="escape-world-progress" id="ewprog-1">
+            <div class="ewp-dot" id="ewdot-1-0"></div>
+            <div class="ewp-dot" id="ewdot-1-1"></div>
+            <div class="ewp-dot" id="ewdot-1-2"></div>
+          </div>
+        </div>
+        <div class="escape-world-card locked" id="ewc-2" style="--ew-color:var(--pink);--ew-glow:#ff006e33;" onclick="enterWorld(2)">
+          <span class="ew-lock-icon" id="ewlock-2">🔒</span>
+          <span class="ew-stars" id="ewstars-2"></span>
+          <span class="ew-emoji">🎬</span>
+          <div class="ew-name">CINEMAXIS</div>
+          <div class="ew-sub">Video Digital</div>
+          <div class="ew-status locked" id="ewstatus-2">🔒 BLOQUEADO</div>
+          <div class="escape-world-progress" id="ewprog-2">
+            <div class="ewp-dot" id="ewdot-2-0"></div>
+            <div class="ewp-dot" id="ewdot-2-1"></div>
+            <div class="ewp-dot" id="ewdot-2-2"></div>
+          </div>
+        </div>
+        <div class="escape-world-card locked" id="ewc-3" style="--ew-color:var(--green);--ew-glow:#39ff1433;" onclick="enterWorld(3)">
+          <span class="ew-lock-icon" id="ewlock-3">🔒</span>
+          <span class="ew-stars" id="ewstars-3"></span>
+          <span class="ew-emoji">⚡</span>
+          <div class="ew-name">DATAFORGE</div>
+          <div class="ew-sub">Redes & Web</div>
+          <div class="ew-status locked" id="ewstatus-3">🔒 BLOQUEADO</div>
+          <div class="escape-world-progress" id="ewprog-3">
+            <div class="ewp-dot" id="ewdot-3-0"></div>
+            <div class="ewp-dot" id="ewdot-3-1"></div>
+            <div class="ewp-dot" id="ewdot-3-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME PANEL -->
+    <div class="escape-game-panel" id="escape-game-panel">
+      <div class="egp-header">
+        <div class="egp-world-badge" id="egp-badge">// SONÓSFERA</div>
+        <div class="egp-progress-wrap">
+          <div class="egp-prog-label">
+            <span id="egp-prog-text">PREGUNTA 1/3</span>
+            <span id="egp-prog-pct">0%</span>
+          </div>
+          <div class="egp-prog-track"><div class="egp-prog-fill" id="egp-prog-fill"></div></div>
+        </div>
+        <button class="egp-back-btn" onclick="backToWorldMap()">← VOLVER</button>
+      </div>
+      <div class="escape-qcard" id="escape-qcard">
+        <div class="eq-num" id="eq-num">PREGUNTA 01 / 03</div>
+        <div class="eq-question" id="eq-question">Cargando...</div>
+      </div>
+      <div class="escape-opts" id="escape-opts"></div>
+      <div class="escape-feedback" id="escape-feedback">
+        <div class="fb-row">
+          <div class="fb-icon" id="fb-icon"></div>
+          <div class="fb-text" id="fb-text"></div>
+        </div>
+      </div>
+      <button class="escape-next-btn" id="escape-next-btn" onclick="nextQuestion()">SIGUIENTE →</button>
+    </div>
+
+    <!-- WORLD COMPLETE -->
+    <div class="world-complete" id="world-complete">
+      <div class="wc-icon" id="wc-icon">🏆</div>
+      <div class="wc-title" id="wc-title">¡MUNDO COMPLETADO!</div>
+      <div class="wc-sub" id="wc-sub">Has dominado este mundo</div>
+      <div class="wc-stars" id="wc-stars">⭐⭐⭐</div>
+      <div class="wc-score" id="wc-score">0</div>
+      <div class="wc-score-label">PUNTOS OBTENIDOS</div>
+      <div class="wc-unlock-msg" id="wc-unlock-msg"></div>
+      <div class="wc-actions">
+        <button class="wc-btn primary" onclick="backToWorldMap()">🗺️ VOLVER AL MAPA</button>
+        <button class="wc-btn secondary" onclick="retryWorld()">↺ REINTENTAR</button>
+      </div>
+    </div>
+
+    <!-- FINAL COMPLETE -->
+    <div class="final-complete" id="final-complete">
+      <div class="fc-title">¡NEXARA COMPLETADO!</div>
+      <div class="fc-sub">Has dominado los 4 mundos y te has convertido en Ingeniero NEXARA</div>
+      <div class="fc-total-score" id="fc-total-score">0</div>
+      <div class="fc-score-label">PUNTOS TOTALES</div>
+      <div style="font-size:3rem;margin:1rem 0;position:relative;">🏆👑⭐🎓</div>
+      <div class="fc-worlds-summary" id="fc-worlds-summary"></div>
+      <button class="fc-restart" onclick="resetEscape()">↺ VOLVER A JUGAR</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// ============================
+// CANVAS PARTICLES
+// ============================
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [], connections = [];
+
+function resizeCanvas() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function createParticle() {
+  return {
+    x: Math.random() * W, y: Math.random() * H,
+    r: Math.random() * 1.8 + 0.3,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.5) * 0.4,
+    alpha: Math.random() * 0.6 + 0.1,
+    color: ['#00f5ff','#bf00ff','#39ff14','#ff006e','#0080ff','#ffe600'][Math.floor(Math.random()*6)],
+    pulse: Math.random() * Math.PI * 2
+  };
+}
+for (let i = 0; i < 150; i++) particles.push(createParticle());
+
+function animateParticles() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.pulse += 0.02;
+    if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+    const a = p.alpha * (0.8 + 0.2 * Math.sin(p.pulse));
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color; ctx.globalAlpha = a; ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+  // Connections
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 100) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = '#00f5ff';
+        ctx.globalAlpha = (1 - dist/100) * 0.07;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// ============================
+// AUDIO
+// ============================
+let audioCtx = null, audioEnabled = false, ambientNode = null;
+function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function startAmbient() {
+  if (!audioCtx || ambientNode) return;
+  const osc1 = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain(), filter = audioCtx.createBiquadFilter();
+  osc1.type = 'sine'; osc1.frequency.value = 55;
+  osc2.type = 'sine'; osc2.frequency.value = 82.5;
+  filter.type = 'lowpass'; filter.frequency.value = 400;
+  gain.gain.value = 0.04;
+  osc1.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  osc1.start(); osc2.start(); ambientNode = { osc1, osc2, gain };
+}
+function stopAmbient() {
+  if (ambientNode) { try { ambientNode.osc1.stop(); ambientNode.osc2.stop(); } catch(e){} ambientNode = null; }
+}
+function toggleAudio() {
+  initAudio(); audioEnabled = !audioEnabled;
+  const b1 = document.getElementById('audio-btn-intro'), b2 = document.getElementById('nav-audio-btn');
+  if (audioEnabled) {
+    startAmbient();
+    if (b1) b1.textContent = '♪ AUDIO ON';
+    if (b2) b2.textContent = '♪ AUDIO ON';
+    playBeep(440, 0.15);
+  } else {
+    stopAmbient();
+    if (b1) b1.textContent = '♪ ACTIVAR AUDIO';
+    if (b2) b2.textContent = '♪ AUDIO OFF';
+  }
+}
+function playBeep(freq, dur, type='sine') {
+  if (!audioCtx || !audioEnabled) return;
+  const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+  osc.frequency.value = freq; osc.type = type;
+  g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+function playSuccess() { playBeep(523, 0.15); setTimeout(()=>playBeep(659, 0.15),150); setTimeout(()=>playBeep(784, 0.2),300); }
+function playError() { playBeep(220, 0.3, 'square'); }
+function playUnlock() { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playBeep(f,0.2),i*100)); }
+
+// ============================
+// NAVIGATION
+// ============================
+const SCREENS = ['screen-intro','screen-multimedia','screen-ingenieria','screen-roles','screen-habilidades','screen-mundos','screen-timeline','screen-vault','screen-escape'];
+let currentScreen = 'screen-intro';
+
+function goTo(id) {
+  SCREENS.forEach(s => { const el = document.getElementById(s); if (el) el.classList.remove('active'); });
+  const target = document.getElementById(id);
+  if (target) { target.classList.add('active'); window.scrollTo(0,0); }
+  currentScreen = id;
+  playBeep(660, 0.1);
+  const nav = document.getElementById('main-nav');
+  const avatar = document.getElementById('avatar');
+  const hud = document.getElementById('hud');
+  if (id === 'screen-intro') {
+    nav.classList.remove('visible'); avatar.classList.remove('visible'); hud.classList.remove('visible');
+  } else {
+    nav.classList.add('visible'); avatar.classList.add('visible');
+    if (id === 'screen-escape') hud.classList.add('visible');
+    else hud.classList.remove('visible');
+    updateNavActive(id);
+  }
+  if (id === 'screen-ingenieria') setTimeout(animateStats, 300);
+  if (id === 'screen-habilidades') setTimeout(animateBars, 300);
+  if (id === 'screen-timeline') setTimeout(initTimeline, 200);
+  if (id === 'screen-escape') initEscapeView();
+
+  const msgs = {
+    'screen-multimedia': '🎓 Módulo 1: Aprende qué es la multimedia y sus tipos fundamentales.',
+    'screen-ingenieria': '⚙️ Módulo 2: Descubre los 6 pilares de la Ingeniería Multimedia.',
+    'screen-roles': '👥 Módulo 3: Conoce los roles más demandados en la industria.',
+    'screen-habilidades': '💡 Módulo 4: Estas son las habilidades que necesitas desarrollar.',
+    'screen-mundos': '🌍 Módulo 5: Haz clic en cada mundo para explorar sus fundamentos técnicos.',
+    'screen-timeline': '📅 Módulo 6: La historia de la multimedia desde 1945 hasta hoy.',
+    'screen-vault': '🎬 Módulo 7: Explora videos, gráficos y recursos multimedia.',
+    'screen-escape': '🎮 Módulo 8: ¡Completa los 4 mundos para convertirte en Ingeniero NEXARA!'
+  };
+  if (msgs[id]) updateAvatarMsg(msgs[id]);
+}
+
+function updateNavActive(id) {
+  const map = { 'screen-multimedia':'nav-mm','screen-ingenieria':'nav-ing','screen-roles':'nav-roles','screen-habilidades':'nav-hab','screen-mundos':'nav-mundos','screen-timeline':'nav-tl','screen-vault':'nav-vault','screen-escape':'nav-escape' };
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  if (map[id]) document.getElementById(map[id])?.classList.add('active');
+}
+
+function startExperience() { playBeep(880, 0.2); spawnParticleBurst(window.innerWidth/2, window.innerHeight/2); setTimeout(()=>goTo('screen-multimedia'), 300); }
+
+// ============================
+// STATS
+// ============================
+function animateStats() {
+  animateCount('stat1', 0, 6, 1200, ''); animateCount('stat2', 0, 12, 1400, ''); animateCount('stat3', 0, 26, 1600, '%');
+}
+function animateCount(id, from, to, dur, suffix) {
+  const el = document.getElementById(id); if (!el) return;
+  const start = performance.now();
+  function update(now) {
+    const t = Math.min((now-start)/dur, 1), val = Math.round(from + (to-from) * easeOut(t));
+    el.textContent = val + suffix; if (t < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+function easeOut(t) { return 1 - Math.pow(1-t,3); }
+
+// ============================
+// SKILL BARS
+// ============================
+function animateBars() {
+  document.querySelectorAll('.skill-bar-fill').forEach(bar => { bar.style.width = bar.getAttribute('data-width') + '%'; });
+}
+
+// ============================
+// TIMELINE
+// ============================
+function initTimeline() {
+  const items = document.querySelectorAll('.tl-item');
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+    }, { threshold: 0.15 });
+    items.forEach(i => obs.observe(i));
+  } else { items.forEach(i => i.classList.add('visible')); }
+}
+function toggleTL(card) { card.classList.toggle('expanded'); playBeep(550, 0.08); }
+
+// ============================
+// VAULT TABS
+// ============================
+function switchTab(tab, btn) {
+  document.querySelectorAll('.vault-tab').forEach((b) => b.classList.remove('active'));
+  document.querySelectorAll('.vault-panel').forEach((p) => p.classList.remove('active'));
+
+  btn.classList.add('active');
+  document.getElementById('panel-' + tab)?.classList.add('active');
+
+  if (typeof playBeep === 'function') playBeep(550, 0.08);
+}
+
+// ============================
+// VIDEO MODAL
+// ============================
+const modal = document.getElementById('videoModal');
+const frame = document.getElementById('youtubeFrame');
+const closeBtn = document.getElementById('closeVideoModal');
+const fallback = document.getElementById('ytFallback');
+const buttons = document.querySelectorAll('.open-video-btn');
+
+function openVideo(videoId) {
+  frame.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0';
+  fallback.href = 'https://www.youtube.com/watch?v=' + videoId;
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+}
+
+function closeVideo() {
+  frame.src = '';
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+buttons.forEach((btn) => {
+  btn.addEventListener('click', () => openVideo(btn.dataset.videoId));
+});
+
+closeBtn.addEventListener('click', closeVideo);
+
+modal.addEventListener('click', (e) => {
+  if (e.target === modal) closeVideo();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeVideo();
+});
+// ============================
+// MUNDOS DATA
+// ============================
+const mundosData = [
+  { name:'SONÓSFERA', emoji:'🔊', color:'var(--cyan)', glow:'#00f5ff33', sub:'El mundo del Audio Digital',
+    intro:'La Sonósfera es la dimensión del audio digital: ondas, frecuencias, digitalización y procesamiento del sonido.',
+    sections:[
+      { title:'CONCEPTOS FUNDAMENTALES', list:['Frecuencia (Hz): número de oscilaciones por segundo. El oído humano percibe 20Hz–20kHz.','Amplitud: intensidad del sonido, medida en decibelios (dB).','Muestreo (Sampling Rate): muestras digitales por segundo. Estándar: 44.1kHz.','Profundidad de bits (Bit Depth): 16-bit = 65,536 niveles de amplitud.','PCM: método estándar de digitalización sin compresión.'], content:null },
+      { title:'FORMATOS DE AUDIO', content:'Sin pérdida (WAV, FLAC, AIFF) conservan todos los datos. Con pérdida (MP3, AAC, OGG) eliminan datos imperceptibles para reducir tamaño.', list:null },
+      { title:'HERRAMIENTAS', list:['DAW: Logic Pro, Pro Tools, Ableton Live, GarageBand','Editores: Audacity, Adobe Audition','APIs: Web Audio API, OpenAL'], content:null }
+    ],
+    data:[{val:'44.1kHz',label:'Calidad CD'},{val:'192kHz',label:'Calidad Studio'},{val:'16-bit',label:'Bit Depth std'},{val:'MP3/AAC',label:'Formatos comunes'}],
+    svg:`<svg width="220" height="80" viewBox="0 0 220 80"><rect width="220" height="80" fill="#0d1117" rx="6"/><polyline points="5,40 20,20 35,40 50,10 65,40 80,5 95,40 110,28 125,40 140,15 155,40 170,25 185,40 200,40 215,40" fill="none" stroke="#00f5ff" stroke-width="2"/><line x1="0" y1="40" x2="220" y2="40" stroke="#00f5ff22" stroke-width="1"/><text x="110" y="70" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Rajdhani">Forma de onda PCM 44.1kHz/16-bit</text></svg>`
+  },
+  { name:'VISÓNICA', emoji:'👁️', color:'var(--purple)', glow:'#bf00ff33', sub:'El mundo de la Imagen Digital',
+    intro:'Visónica es la dimensión de la imagen digital: píxeles, modelos de color, resolución y compresión gráfica.',
+    sections:[
+      { title:'FUNDAMENTOS DE IMAGEN DIGITAL', list:['Píxel: unidad mínima de una imagen digital.','Resolución: cantidad de píxeles por unidad (DPI/PPI).','Profundidad de color: 24-bit = 16.7 millones de colores (True Color).','Modelo RGB: Red, Green, Blue. Modelo aditivo para pantallas.','Modelo CMYK: Cyan, Magenta, Yellow, Black. Para impresión.'], content:null },
+      { title:'COMPRESIÓN DE IMÁGENES', content:'Compresión sin pérdida (PNG, BMP, TIFF) preserva todos los datos. Con pérdida (JPEG, WebP) elimina información imperceptible para reducir tamaño.', list:null },
+      { title:'FORMATOS GRÁFICOS', list:['JPEG: fotografías, hasta 10:1 compresión','PNG: gráficos con transparencia, sin pérdida','SVG: vectores escalables en XML','WebP: 30% más eficiente que JPEG','AVIF: basado en AV1, mejor compresión moderna'], content:null }
+    ],
+    data:[{val:'4K',label:'3840×2160 px'},{val:'24-bit',label:'True Color'},{val:'72 DPI',label:'Estándar web'},{val:'300 DPI',label:'Estándar impresión'}],
+    svg:`<svg width="220" height="80" viewBox="0 0 220 80"><rect width="220" height="80" fill="#0d1117" rx="6"/><rect x="10" y="10" width="20" height="20" fill="#ff0000"/><rect x="32" y="10" width="20" height="20" fill="#00ff00"/><rect x="54" y="10" width="20" height="20" fill="#0000ff"/><rect x="76" y="10" width="20" height="20" fill="#ff00ff"/><rect x="10" y="32" width="20" height="20" fill="#00ffff"/><rect x="32" y="32" width="20" height="20" fill="#ffff00"/><rect x="54" y="32" width="20" height="20" fill="#ff8800"/><rect x="76" y="32" width="20" height="20" fill="#8800ff"/><text x="160" y="30" text-anchor="middle" fill="#bf00ff" font-size="11" font-family="Orbitron">RGB</text><text x="160" y="50" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="Rajdhani">Modelo aditivo</text><text x="160" y="65" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="Rajdhani">16.7M colores</text></svg>`
+  },
+  { name:'CINEMAXIS', emoji:'🎬', color:'var(--pink)', glow:'#ff006e33', sub:'El mundo del Video Digital',
+    intro:'Cinemaxis es la dimensión del video: fotogramas, compresión temporal, formatos y producción audiovisual profesional.',
+    sections:[
+      { title:'CONCEPTOS DE VIDEO DIGITAL', list:['Fotograma (Frame): imagen estática; el video es una secuencia de frames.','FPS: cine=24fps, TV=30fps, gaming=60-120fps.','Resolución: Full HD 1920×1080, 4K 3840×2160, 8K 7680×4320.','Bitrate: datos por segundo. Mayor bitrate = mayor calidad.','GOP: conjunto de frames I, P y B para compresión temporal.'], content:null },
+      { title:'COMPRESIÓN DE VIDEO', content:'Los códecs explotan redundancia temporal (cambios entre frames) y espacial (repetición dentro de un frame). H.264 es el estándar; H.265/HEVC dobla eficiencia; AV1 es el futuro del streaming.', list:null },
+      { title:'FORMATOS Y CONTENEDORES', list:['MP4: más universal (H.264, AAC)','MKV: contenedor abierto multisoporte','MOV: formato Apple para producción','WebM: optimizado para web (VP9)','HLS/DASH: streaming adaptativo'], content:null }
+    ],
+    data:[{val:'24fps',label:'Cine'},{val:'H.265',label:'Codec principal'},{val:'4K HDR',label:'Resolución premium'},{val:'AV1',label:'Futuro streaming'}],
+    svg:`<svg width="220" height="80" viewBox="0 0 220 80"><rect width="220" height="80" fill="#0d1117" rx="6"/><rect x="5" y="15" width="55" height="40" fill="#1a0a14" stroke="#ff006e" stroke-width="1.5" rx="2"/><text x="32" y="40" text-anchor="middle" fill="#ff006e" font-size="20">🏙️</text><rect x="75" y="15" width="55" height="40" fill="#1a0a14" stroke="#ff006e88" stroke-width="1" rx="2"/><text x="102" y="40" text-anchor="middle" fill="#ff006e99" font-size="20">🏙️</text><rect x="145" y="15" width="55" height="40" fill="#1a0a14" stroke="#ff006e44" stroke-width="1" rx="2"/><text x="172" y="40" text-anchor="middle" fill="#ff006e66" font-size="20">🏙️</text><text x="32" y="65" text-anchor="middle" fill="#ff006e" font-size="7" font-family="Share Tech Mono">I-frame</text><text x="102" y="65" text-anchor="middle" fill="#ff006e88" font-size="7" font-family="Share Tech Mono">P-frame</text><text x="172" y="65" text-anchor="middle" fill="#ff006e66" font-size="7" font-family="Share Tech Mono">B-frame</text></svg>`
+  },
+  { name:'DATAFORGE', emoji:'⚡', color:'var(--green)', glow:'#39ff1433', sub:'El mundo de las Redes y la Web',
+    intro:'DataForge es la dimensión de la distribución digital: protocolos web, APIs, streaming e infraestructura multimedia online.',
+    sections:[
+      { title:'PROTOCOLOS WEB FUNDAMENTALES', list:['HTTP/HTTPS: protocolo de transferencia de hipertexto. v2 y v3 soportan multiplexación.','WebSocket: comunicación bidireccional full-duplex en tiempo real.','WebRTC: comunicación peer-to-peer de audio/video sin intermediarios.','CDN: red de servidores distribuidos para entrega rápida de contenido.','HLS/DASH: streaming adaptativo que ajusta calidad según ancho de banda.'], content:null },
+      { title:'APIS Y SERVICIOS MULTIMEDIA', content:'Las APIs web modernas (Web Audio API, Canvas API, WebGL, MediaStream API) permiten crear experiencias multimedia ricas directamente en el navegador sin plugins adicionales.', list:null },
+      { title:'HERRAMIENTAS Y PLATAFORMAS', list:['AWS Media Services: transcodificación en la nube','Cloudflare Stream: CDN y streaming escalable','FFmpeg: procesamiento de audio/video de código abierto','OBS Studio: captura y streaming en tiempo real'], content:null }
+    ],
+    data:[{val:'HTTP/3',label:'Protocolo actual'},{val:'<50ms',label:'Latencia WebRTC'},{val:'QUIC',label:'Transporte UDP'},{val:'CDN',label:'Distribución global'}],
+    svg:`<svg width="220" height="80" viewBox="0 0 220 80"><rect width="220" height="80" fill="#0d1117" rx="6"/><rect x="10" y="25" width="45" height="30" fill="#0d2010" stroke="#39ff14" stroke-width="1.5" rx="4"/><text x="32" y="44" text-anchor="middle" fill="#39ff14" font-size="16">💻</text><rect x="165" y="25" width="45" height="30" fill="#0d2010" stroke="#39ff14" stroke-width="1.5" rx="4"/><text x="187" y="44" text-anchor="middle" fill="#39ff14" font-size="16">🖥️</text><line x1="55" y1="40" x2="165" y2="40" stroke="#39ff14" stroke-width="1.5" stroke-dasharray="6,3"><animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1.5s" repeatCount="indefinite"/></line><text x="110" y="38" text-anchor="middle" fill="#39ff14" font-size="8" font-family="Share Tech Mono">HTTP/3</text><text x="110" y="70" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="Rajdhani">WebSocket · REST API · GraphQL</text></svg>`
+  }
+];
+
+function openMundo(idx) {
+  playBeep(440 + idx * 110, 0.15);
+  const d = mundosData[idx];
+  const colorMap = {'var(--cyan)':'#00f5ff','var(--purple)':'#bf00ff','var(--pink)':'#ff006e','var(--green)':'#39ff14'};
+  const hexColor = colorMap[d.color] || '#00f5ff';
+  const box = document.getElementById('modal-box');
+  box.style.borderColor = hexColor;
+  box.style.boxShadow = `0 0 60px ${d.glow}`;
+  document.getElementById('modal-title').textContent = `${d.emoji} ${d.name}`;
+  document.getElementById('modal-title').style.color = d.color;
+  document.getElementById('modal-sub').textContent = d.sub;
+  let html = `<div class="modal-section"><p>${d.intro}</p></div>`;
+  html += `<div class="modal-svg">${d.svg}</div>`;
+  html += `<div class="modal-data-grid">${d.data.map(item=>`<div class="modal-data-item"><span class="modal-data-val" style="color:${d.color}">${item.val}</span><div class="modal-data-label">${item.label}</div></div>`).join('')}</div>`;
+  d.sections.forEach(s => {
+    html += `<div class="modal-section"><h4 style="color:${d.color}">${s.title}</h4>`;
+    if (s.content) html += `<p>${s.content}</p>`;
+    if (s.list) html += `<ul>${s.list.map(li=>`<li>${li}</li>`).join('')}</ul>`;
+    html += `</div>`;
+  });
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeMundo(e) { if (e.target === document.getElementById('modal-overlay')) closeMundoBtn(); }
+function closeMundoBtn() { document.getElementById('modal-overlay').classList.remove('open'); document.body.style.overflow = ''; playBeep(330, 0.1); }
+function pulseCore() {
+  const core = document.querySelector('.nexara-core-orb');
+  core.style.boxShadow = '0 0 150px #00f5ffdd, inset 0 0 80px #00f5ff55';
+  spawnParticleBurst(document.querySelector('.nexara-core').getBoundingClientRect().left + 110, document.querySelector('.nexara-core').getBoundingClientRect().top + 110);
+  setTimeout(() => { core.style.boxShadow = ''; }, 800);
+  playBeep(880, 0.3);
+}
+
+// ============================
+// ESCAPE ROOM DATA
+// ============================
+const worldQuestions = [
+  // WORLD 0 – SONÓSFERA
+  [
+    { q:'¿Cuál es la tasa de muestreo estándar para audio de calidad CD?', opts:['22.05 kHz','48 kHz','44.1 kHz','96 kHz'], correct:2, explanation:'44,100 Hz (44.1 kHz) es el estándar del CD de audio, definido por el teorema de Nyquist para capturar frecuencias hasta 20 kHz, límite del oído humano.' },
+    { q:'¿Qué significa "Bit Depth" en audio digital?', opts:['La velocidad de transferencia del archivo','La cantidad de bits usados para representar cada muestra','El número de canales de audio','La frecuencia máxima reproducible'], correct:1, explanation:'Bit Depth es la cantidad de bits usados para cada muestra de audio. 16-bit da 65,536 niveles de amplitud; 24-bit da 16.7 millones de niveles para producción profesional.' },
+    { q:'¿Cuál formato de audio conserva TODA la información original sin pérdida?', opts:['MP3','AAC','OGG Vorbis','FLAC'], correct:3, explanation:'FLAC (Free Lossless Audio Codec) es un formato sin pérdida: comprime el archivo pero preserva todos los datos originales al descomprimir, a diferencia de MP3 o AAC.' }
+  ],
+  // WORLD 1 – VISÓNICA
+  [
+    { q:'¿Qué es un píxel en imagen digital?', opts:['Un tipo de cámara','La unidad mínima de una imagen digital','Un formato de compresión','Una resolución de pantalla'], correct:1, explanation:'Pixel = "picture element". Es la unidad más pequeña de una imagen digital. Cada uno almacena valores de color en el modelo RGB (rojo, verde, azul).' },
+    { q:'¿Qué modelo de color se usa en pantallas digitales (luz emitida)?', opts:['CMYK','Pantone','HSL','RGB'], correct:3, explanation:'El modelo RGB (Red, Green, Blue) es aditivo: combina luz de colores para crear otros. Las pantallas lo usan porque emiten luz. CMYK se usa en impresión.' },
+    { q:'¿Qué formato de imagen soporta transparencia y compresión sin pérdida?', opts:['JPEG','BMP','PNG','TIFF'], correct:2, explanation:'PNG (Portable Network Graphics) soporta transparencia (canal alfa) y utiliza compresión sin pérdida, ideal para logos, iconos e imágenes con bordes definidos.' }
+  ],
+  // WORLD 2 – CINEMAXIS
+  [
+    { q:'¿Qué significa FPS en video digital?', opts:['File Processing System','Fotogramas Por Segundo','Formato de Pixel Saturado','Frecuencia de Procesamiento'], correct:1, explanation:'FPS = Frames Per Second (Fotogramas Por Segundo). Cine: 24fps, TV: 30fps, gaming moderno: 60-120fps. Más FPS = movimiento más fluido.' },
+    { q:'¿Qué codec de video ofrece el doble de eficiencia que H.264?', opts:['MPEG-2','DivX','H.265/HEVC','WMV'], correct:2, explanation:'H.265/HEVC (High Efficiency Video Coding) ofrece aproximadamente el doble de eficiencia de compresión que H.264/AVC manteniendo la misma calidad visual.' },
+    { q:'En compresión de video, ¿qué es un "I-frame"?', opts:['Un fotograma de interpolación','Un fotograma de referencia completo','Un fotograma predictivo hacia adelante','Un frame de audio sincronizado'], correct:1, explanation:'I-frame (Intra-frame) es un fotograma de referencia completo, independiente. Contiene toda la información de la imagen. P y B frames referencian a los I-frames.' }
+  ],
+  // WORLD 3 – DATAFORGE
+  [
+    { q:'¿Qué es un CDN en distribución multimedia?', opts:['Content Delivery Network','Codec Digital Nuevo','Centro de Datos Nacional','Control de Dispositivos de Red'], correct:0, explanation:'CDN (Content Delivery Network) es una red de servidores distribuidos globalmente que entrega contenido desde el nodo más cercano al usuario, reduciendo latencia.' },
+    { q:'¿Qué protocolo permite comunicación bidireccional en tiempo real entre navegador y servidor?', opts:['FTP','WebSocket','SMTP','DNS'], correct:1, explanation:'WebSocket establece un canal full-duplex persistente. Ideal para chats, juegos en tiempo real y aplicaciones multimedia interactivas.' },
+    { q:'¿Qué tecnología permite videollamadas peer-to-peer directamente en el navegador?', opts:['HTTP/2','REST API','WebRTC','GraphQL'], correct:2, explanation:'WebRTC (Web Real-Time Communication) permite comunicación de audio, video y datos directamente entre navegadores sin servidores intermediarios, con latencia menor a 50ms.' }
+  ]
+];
+
+const worldColors = ['var(--cyan)','var(--purple)','var(--pink)','var(--green)'];
+const worldGlows = ['#00f5ff44','#bf00ff44','#ff006e44','#39ff1444'];
+const worldProgColors = [['var(--cyan)','var(--blue)'],['var(--purple)','var(--pink)'],['var(--pink)','var(--orange)'],['var(--green)','var(--cyan)']];
+
+// ESCAPE STATE
+let escapeState = {
+  worldScores: [0, 0, 0, 0],
+  worldCompleted: [false, false, false, false],
+  worldStars: [0, 0, 0, 0],
+  currentWorld: -1,
+  currentQ: 0,
+  currentWorldScore: 0,
+  currentCorrect: 0,
+  answered: false,
+  totalScore: 0
+};
+
+function initEscapeView() {
+  showWorldMap();
+  updateHUD();
+}
+
+function showWorldMap() {
+  document.getElementById('escape-worldmap-section').style.display = 'block';
+  document.getElementById('escape-game-panel').classList.remove('visible');
+  document.getElementById('world-complete').classList.remove('show');
+  document.getElementById('final-complete').classList.remove('show');
+  updateWorldMapUI();
+  updateHUD();
+}
+
+function updateWorldMapUI() {
+  const worldEmojis = ['🔊','👁️','🎬','⚡'];
+  const worldNames = ['SONÓSFERA','VISÓNICA','CINEMAXIS','DATAFORGE'];
+  document.getElementById('escape-total-score-display').textContent = `PUNTOS TOTALES: ${escapeState.totalScore}`;
+
+  for (let i = 0; i < 4; i++) {
+    const card = document.getElementById(`ewc-${i}`);
+    const lockEl = document.getElementById(`ewlock-${i}`);
+    const statusEl = document.getElementById(`ewstatus-${i}`);
+    const starsEl = document.getElementById(`ewstars-${i}`);
+    const isUnlocked = i === 0 || escapeState.worldCompleted[i-1];
+    const isCompleted = escapeState.worldCompleted[i];
+
+    card.classList.remove('locked','completed','active-world');
+    if (isCompleted) {
+      card.classList.add('completed');
+      lockEl.style.display = 'none';
+      statusEl.className = 'ew-status completed';
+      statusEl.textContent = '✅ COMPLETADO';
+      const stars = escapeState.worldStars[i];
+      starsEl.textContent = '⭐'.repeat(stars);
+    } else if (isUnlocked) {
+      lockEl.style.display = 'none';
+      statusEl.className = 'ew-status available';
+      statusEl.textContent = '▶ DISPONIBLE';
+      starsEl.textContent = '';
+    } else {
+      card.classList.add('locked');
+      lockEl.style.display = 'block';
+      statusEl.className = 'ew-status locked';
+      statusEl.textContent = '🔒 BLOQUEADO';
+      starsEl.textContent = '';
+    }
+    // Progress dots
+    for (let q = 0; q < 3; q++) {
+      const dot = document.getElementById(`ewdot-${i}-${q}`);
+      if (dot) dot.classList.remove('done');
+    }
+  }
+}
+
+function enterWorld(worldIdx) {
+  const isUnlocked = worldIdx === 0 || escapeState.worldCompleted[worldIdx - 1];
+  if (!isUnlocked) {
+    updateAvatarMsg('🔒 Debes completar el mundo anterior primero.');
+    playError();
+    const card = document.getElementById(`ewc-${worldIdx}`);
+    card.style.animation = 'none'; card.offsetHeight; card.style.animation = '';
+    return;
+  }
+  escapeState.currentWorld = worldIdx;
+  escapeState.currentQ = 0;
+  escapeState.currentWorldScore = 0;
+  escapeState.currentCorrect = 0;
+  escapeState.answered = false;
+
+  document.getElementById('escape-worldmap-section').style.display = 'none';
+  const panel = document.getElementById('escape-game-panel');
+  panel.classList.add('visible');
+  document.getElementById('world-complete').classList.remove('show');
+  document.getElementById('final-complete').classList.remove('show');
+
+  // Style game panel for world
+  const color = worldColors[worldIdx];
+  const glow = worldGlows[worldIdx];
+  const [c1, c2] = worldProgColors[worldIdx];
+  const names = ['// SONÓSFERA','// VISÓNICA','// CINEMAXIS','// DATAFORGE'];
+  const bgColors = ['#00f5ff22','#bf00ff22','#ff006e22','#39ff1422'];
+
+  document.getElementById('egp-badge').textContent = names[worldIdx];
+  document.getElementById('egp-badge').style.color = color;
+  document.getElementById('egp-badge').style.borderColor = color;
+  document.getElementById('egp-badge').style.background = bgColors[worldIdx];
+  document.getElementById('egp-prog-fill').style.background = `linear-gradient(90deg,${c1},${c2})`;
+  document.getElementById('escape-qcard').style.borderColor = color === 'var(--cyan)' ? '#00f5ff' : color === 'var(--purple)' ? '#bf00ff' : color === 'var(--pink)' ? '#ff006e' : '#39ff14';
+  document.getElementById('escape-qcard').style.boxShadow = `0 0 20px ${glow}`;
+  document.getElementById('escape-next-btn').style.background = `linear-gradient(135deg,${c1},${c2})`;
+  document.getElementById('escape-next-btn').style.boxShadow = `0 0 20px ${glow}`;
+
+  renderWorldQuestion();
+  playBeep(440 + worldIdx * 110, 0.2);
+  updateAvatarMsg(`⚡ Entrando a ${['Sonósfera','Visónica','Cinemaxis','DataForge'][worldIdx]}. 3 preguntas. ¡Tú puedes!`);
+}
+
+function renderWorldQuestion() {
+  const wIdx = escapeState.currentWorld;
+  const qIdx = escapeState.currentQ;
+  const qData = worldQuestions[wIdx][qIdx];
+  const total = worldQuestions[wIdx].length;
+
+  document.getElementById('eq-num').textContent = `PREGUNTA ${String(qIdx+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`;
+  document.getElementById('eq-question').textContent = qData.q;
+  document.getElementById('egp-prog-text').textContent = `PREGUNTA ${qIdx+1}/${total}`;
+  const pct = Math.round(qIdx / total * 100);
+  document.getElementById('egp-prog-pct').textContent = pct + '%';
+  document.getElementById('egp-prog-fill').style.width = pct + '%';
+
+  // Update progress dots
+  for (let q = 0; q < 3; q++) {
+    const dot = document.getElementById(`ewdot-${wIdx}-${q}`);
+    if (dot) { if (q < qIdx) dot.classList.add('done'); else dot.classList.remove('done'); }
+  }
+
+  const fb = document.getElementById('escape-feedback');
+  fb.classList.remove('show','correct','wrong');
+  const nb = document.getElementById('escape-next-btn');
+  nb.style.display = 'none';
+
+  const optsDiv = document.getElementById('escape-opts');
+  optsDiv.innerHTML = '';
+  qData.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'eopt';
+    btn.innerHTML = `<span style="color:${worldColors[wIdx]};font-family:'Share Tech Mono',monospace;font-size:0.75rem;">${String.fromCharCode(65+i)}.</span> ${opt}`;
+    btn.onclick = () => selectWorldAnswer(i);
+    optsDiv.appendChild(btn);
+  });
+  escapeState.answered = false;
+}
+
+function selectWorldAnswer(idx) {
+  if (escapeState.answered) return;
+  escapeState.answered = true;
+  const wIdx = escapeState.currentWorld;
+  const qData = worldQuestions[wIdx][escapeState.currentQ];
+  const isCorrect = idx === qData.correct;
+  const opts = document.querySelectorAll('.eopt');
+
+  opts.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === qData.correct) btn.classList.add('correct');
+    else if (i === idx && !isCorrect) btn.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('escape-feedback');
+  fb.classList.add('show');
+  if (isCorrect) {
+    fb.classList.add('correct');
+    document.getElementById('fb-icon').textContent = '✅';
+    document.getElementById('fb-text').innerHTML = `<strong style="color:var(--green)">¡CORRECTO! +200 puntos</strong><br>${qData.explanation}`;
+    escapeState.currentWorldScore += 200;
+    escapeState.currentCorrect++;
+    playSuccess();
+    spawnParticleBurst(window.innerWidth/2, window.innerHeight/2);
+    // Update dot
+    const dot = document.getElementById(`ewdot-${wIdx}-${escapeState.currentQ}`);
+    if (dot) dot.classList.add('done');
+  } else {
+    fb.classList.add('wrong');
+    document.getElementById('fb-icon').textContent = '❌';
+    document.getElementById('fb-text').innerHTML = `<strong style="color:var(--pink)">INCORRECTO.</strong> Respuesta: <strong>"${qData.opts[qData.correct]}"</strong><br>${qData.explanation}`;
+    escapeState.currentWorldScore += 50;
+    playError();
+  }
+  document.getElementById('escape-next-btn').style.display = 'block';
+  const colors = ['cyan','purple','pink','green'];
+}
+
+function nextQuestion() {
+  escapeState.currentQ++;
+  const total = worldQuestions[escapeState.currentWorld].length;
+  if (escapeState.currentQ >= total) {
+    showWorldComplete();
+  } else {
+    renderWorldQuestion();
+    playBeep(550, 0.1);
+  }
+}
+
+function showWorldComplete() {
+  const wIdx = escapeState.currentWorld;
+  const panel = document.getElementById('escape-game-panel');
+  panel.classList.remove('visible');
+  const comp = document.getElementById('world-complete');
+  comp.classList.add('show');
+
+  escapeState.worldCompleted[wIdx] = true;
+  escapeState.worldScores[wIdx] = escapeState.currentWorldScore;
+  escapeState.totalScore += escapeState.currentWorldScore;
+
+  const correct = escapeState.currentCorrect;
+  const total = worldQuestions[wIdx].length;
+  let stars = correct === total ? 3 : correct >= total * 0.67 ? 2 : 1;
+  escapeState.worldStars[wIdx] = stars;
+
+  const worldEmojis = ['🔊','👁️','🎬','⚡'];
+  const worldNames = ['SONÓSFERA','VISÓNICA','CINEMAXIS','DATAFORGE'];
+  const nextNames = ['VISÓNICA','CINEMAXIS','DATAFORGE',null];
+  const wColor = worldColors[wIdx];
+  const colorHex = ['#00f5ff','#bf00ff','#ff006e','#39ff14'][wIdx];
+
+  comp.style.borderColor = colorHex;
+  comp.style.boxShadow = `0 0 60px ${worldGlows[wIdx]}`;
+  document.getElementById('wc-icon').textContent = worldEmojis[wIdx];
+  document.getElementById('wc-title').textContent = `¡${worldNames[wIdx]} COMPLETADO!`;
+  document.getElementById('wc-title').style.color = wColor;
+  document.getElementById('wc-sub').textContent = `${correct}/${total} correctas en este mundo`;
+  document.getElementById('wc-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3-stars);
+  document.getElementById('wc-score').textContent = escapeState.currentWorldScore;
+  document.getElementById('wc-score').style.color = wColor;
+
+  const unlockMsg = document.getElementById('wc-unlock-msg');
+  if (wIdx < 3 && nextNames[wIdx]) {
+    unlockMsg.textContent = `🔓 ¡${nextNames[wIdx]} DESBLOQUEADO!`;
+    unlockMsg.style.color = worldColors[wIdx + 1];
+    unlockMsg.style.borderColor = worldColors[wIdx + 1];
+    playUnlock();
+  } else if (wIdx === 3) {
+    unlockMsg.textContent = '🏆 ¡HAS COMPLETADO LOS 4 MUNDOS!';
+    unlockMsg.style.color = 'var(--yellow)';
+    unlockMsg.style.borderColor = 'var(--yellow)';
+    playUnlock();
+    setTimeout(showFinalComplete, 3000);
+  }
+
+  // All completed?
+  const allDone = escapeState.worldCompleted.every(Boolean);
+  updateHUD();
+  updateWorldMapUI();
+}
+
+function showFinalComplete() {
+  document.getElementById('world-complete').classList.remove('show');
+  const final = document.getElementById('final-complete');
+  final.classList.add('show');
+  document.getElementById('fc-total-score').textContent = escapeState.totalScore;
+
+  const worldEmojis = ['🔊','👁️','🎬','⚡'];
+  const worldNames = ['SONÓSFERA','VISÓNICA','CINEMAXIS','DATAFORGE'];
+  let html = '';
+  for (let i = 0; i < 4; i++) {
+    html += `<div class="fc-world-result"><div class="fc-wr-emoji">${worldEmojis[i]}</div><div class="fc-wr-name">${worldNames[i]}</div><div class="fc-wr-score" style="color:${['#00f5ff','#bf00ff','#ff006e','#39ff14'][i]}">${escapeState.worldScores[i]} pts</div><div style="font-size:0.9rem">${'⭐'.repeat(escapeState.worldStars[i])}</div></div>`;
+  }
+  document.getElementById('fc-worlds-summary').innerHTML = html;
+  spawnParticleBurst(window.innerWidth/2, window.innerHeight/2);
+  playUnlock();
+}
+
+function backToWorldMap() {
+  document.getElementById('escape-game-panel').classList.remove('visible');
+  document.getElementById('world-complete').classList.remove('show');
+  showWorldMap();
+  playBeep(440, 0.1);
+}
+
+function retryWorld() {
+  document.getElementById('world-complete').classList.remove('show');
+  escapeState.totalScore -= escapeState.currentWorldScore;
+  escapeState.worldCompleted[escapeState.currentWorld] = false;
+  escapeState.worldScores[escapeState.currentWorld] = 0;
+  escapeState.worldStars[escapeState.currentWorld] = 0;
+  if (escapeState.currentWorld < 3) {
+    escapeState.worldCompleted[escapeState.currentWorld + 1] = false;
+  }
+  enterWorld(escapeState.currentWorld);
+}
+
+function resetEscape() {
+  escapeState = { worldScores:[0,0,0,0], worldCompleted:[false,false,false,false], worldStars:[0,0,0,0], currentWorld:-1, currentQ:0, currentWorldScore:0, currentCorrect:0, answered:false, totalScore:0 };
+  document.getElementById('final-complete').classList.remove('show');
+  showWorldMap();
+  updateHUD();
+  playBeep(440, 0.2);
+}
+
+function updateHUD() {
+  document.getElementById('hud-pts').textContent = escapeState.totalScore;
+  document.getElementById('hud-worlds').textContent = escapeState.worldCompleted.filter(Boolean).length + '/4';
+}
+
+// ============================
+// PARTICLE BURST FX
+// ============================
+function spawnParticleBurst(x, y) {
+  const burst = document.createElement('div');
+  burst.className = 'particle-burst';
+  burst.style.left = x + 'px';
+  burst.style.top = y + 'px';
+  document.body.appendChild(burst);
+  const colors = ['#00f5ff','#bf00ff','#ff006e','#39ff14','#ffe600'];
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'pb-particle';
+    const angle = (i / 20) * Math.PI * 2;
+    const dist = 60 + Math.random() * 80;
+    const tx = Math.cos(angle) * dist;
+    const ty = Math.sin(angle) * dist;
+    p.style.cssText = `--tx:${tx}px;--ty:${ty}px;background:${colors[i%colors.length]};box-shadow:0 0 8px ${colors[i%colors.length]};left:-3px;top:-3px;`;
+    burst.appendChild(p);
+  }
+  setTimeout(() => burst.remove(), 1000);
+}
+
+// ============================
+// AVATAR
+// ============================
+let bubbleTimer = null;
+function updateAvatarMsg(msg) {
+  const bubble = document.getElementById('avatar-bubble');
+  bubble.textContent = msg; bubble.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 6000);
+}
+function toggleBubble() {
+  document.getElementById('avatar-bubble').classList.toggle('show'); playBeep(660, 0.08);
+}
+
+// ============================
+// KEYBOARD SHORTCUTS
+// ============================
+document.addEventListener('keydown', e => {
+  const map = {'1':'screen-multimedia','2':'screen-ingenieria','3':'screen-roles','4':'screen-habilidades','5':'screen-mundos','6':'screen-timeline','7':'screen-vault','8':'screen-escape'};
+  if (map[e.key] && currentScreen !== 'screen-intro') goTo(map[e.key]);
+  if (e.key.toLowerCase() === 'a') toggleAudio();
+  if (e.key === 'Escape') closeMundoBtn();
+});
+
+// ============================
+// INIT
+// ============================
+window.addEventListener('load', () => {
+  document.getElementById('screen-intro').classList.add('active');
+});
+</script>
+</body>
+</html>
